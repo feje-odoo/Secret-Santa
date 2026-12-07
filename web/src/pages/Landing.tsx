@@ -19,7 +19,11 @@ export function Landing() {
           <div className="hero-actions">
             <Link to="/signin" className="btn btn-primary btn-lg">Sign in with your work account</Link>
           </div>
-          <p className="fine">No password. We send a one-time code and never keep your email address.</p>
+          <p className="fine">
+            {config.emailEnabled
+              ? 'No password. Sign in with Google or a one-time email code. We never keep your email address.'
+              : 'No password: just your work Google account. We never keep your email address.'}
+          </p>
         </div>
         <div className="hero-art" aria-hidden>
           <div className="tag tag-float tag-a"><span className="tag-hole" />To: <strong>someone lovely</strong></div>
