@@ -1,6 +1,12 @@
 // Build-time configuration. Everything here is public (it ships in the
 // bundle); secrets live only in Supabase Edge Function secrets.
-const env = import.meta.env;
+const raw = import.meta.env;
+// Values are pasted into GitHub settings by hand, so ignore stray spaces and
+// line breaks around them (a trailing newline in the Google client ID makes
+// Google answer "OAuth client was not found").
+const env = Object.fromEntries(
+  Object.entries(raw).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]),
+) as typeof raw;
 
 const list = (v: string | undefined) =>
   (v ?? '').split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);

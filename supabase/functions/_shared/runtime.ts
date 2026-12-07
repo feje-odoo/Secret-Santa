@@ -2,7 +2,9 @@
 // calling database functions with the service key, and sending email.
 import { GOOGLE_ISSUERS, allowedOrigins, parseList, type Jwks } from './logic.ts';
 
-export const env = (name: string, fallback = ''): string => Deno.env.get(name) ?? fallback;
+// Secrets are pasted into the Supabase dashboard by hand, so ignore stray
+// spaces and line breaks around them.
+export const env = (name: string, fallback = ''): string => Deno.env.get(name)?.trim() ?? fallback;
 
 export const config = {
   pepper: env('EMAIL_HASH_PEPPER'),
