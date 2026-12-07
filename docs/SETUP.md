@@ -105,7 +105,13 @@ In the repo on github.com: **Settings → Secrets and variables → Actions**.
 
 > 🔑 **Choices when making the access token.** Supabase asks for these before it saves the token, and you can't change them afterwards (make a new token instead):
 > - **Projects**: only your `secret-santa` project.
-> - **Permissions**: Deploy backend links to the project, installs database changes and uploads the server functions. So give **read and write** access to the **Database** and **Edge Functions**, and **read** access to the other project settings it offers. If a run later fails with a `403` or "missing permissions" error, the run's log names the permission that was missing: make a new token that includes it.
+> - **Permissions** (leave **Preset** alone; click each section to open it):
+>   - **Project**: everything **Read**.
+>   - **Database**: everything **Read and write** (it installs the database changes).
+>   - **Application services**: **Edge functions** **Read and write** (it uploads the server functions); everything else **Read**.
+>   - **Infrastructure and delivery** and **Account and organization**: leave **No access**.
+>
+>   **Review access** stays greyed out until at least one permission is set. If a run later fails with a `403` or "missing permissions" error, the run's log names the permission that was missing: make a new token that includes it.
 > - **Expiry**: about **30 days** covers setup and the season. Avoid "never". The token is only used by Deploy backend, so the website, sign-in, keep-alive and backups all keep working after it expires.
 
 ## Step 5 · Install the backend (one button)
@@ -174,5 +180,5 @@ Off by default. If you later get a sending domain, verify it with [Resend](https
 <details>
 <summary>For developers: the same from a terminal</summary>
 
-With a local clone: `npx supabase login`, `npx supabase link --project-ref REF`, `npx supabase db push`, `npx supabase secrets set NAME=value …`, `npx supabase functions deploy`. Local development needs no accounts at all: see the README (`scripts/local-stack.mjs`).
+With a local clone: `npx supabase login`, `npx supabase link --project-ref REF`, `npx supabase db push --remote`, `npx supabase secrets set NAME=value …`, `npx supabase functions deploy`. (Supabase CLI 3; `db push` targets a local database unless you pass `--remote`.) Local development needs no accounts at all: see the README (`scripts/local-stack.mjs`).
 </details>

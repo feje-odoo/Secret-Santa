@@ -56,7 +56,7 @@ gpg --batch --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" -d backup
 psql "$DB_URL" -c "\copy app.deletion_tombstones to 'tombstones.csv' csv"
 ```
 
-4. If restoring into a **new** project, apply migrations first (`npx supabase db push` against it). Then empty the data tables and load the dump in one transaction (you'll see harmless `truncate cascades` notices):
+4. If restoring into a **new** project, apply migrations first (`npx supabase db push --remote=NEW_PROJECT_REF`). Then empty the data tables and load the dump in one transaction (you'll see harmless `truncate cascades` notices):
 
 ```bash
 psql "$DB_URL" -1 -v ON_ERROR_STOP=1 -c "do \$\$ declare t text; begin for t in select tablename from pg_tables where schemaname='app' loop execute format('truncate app.%I cascade', t); end loop; end \$\$;" -f restore.sql
