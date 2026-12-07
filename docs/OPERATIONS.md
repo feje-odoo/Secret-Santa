@@ -9,7 +9,7 @@ Everything here is doable from a browser (GitHub and Supabase dashboards) plus, 
 | **Keep-alive** (`keepalive.yml`) | Daily 05:17 UTC | Calls `ping()`. Keeps the free project awake and runs the scheduler: automatic draws due today, auto-close 7 days after the exchange, deleting expired codes / sessions / rate-limit rows. | Project may pause after 7 idle days. Restore it in the Supabase dashboard (**Restore project**), then re-run the job. Draws that were due run on the next pass. |
 | **Backup** (`backup.yml`) | Sundays 02:43 UTC | Encrypted data-only dump of the `app` schema, kept 30 days as a workflow artifact. | Check `SUPABASE_DB_URL` is the **Session pooler** string and the DB password hasn't changed. |
 | **CI and deploy** (`ci-deploy.yml`) | Every push / PR | Type-check, unit + database tests, `npm audit`, build; deploys to Pages on `main`. | Read the failing step; tests run against a throwaway Postgres. |
-| **Deploy backend** (`supabase-deploy.yml`) | Manual | `db push` + `functions deploy`. Type the project ref to confirm. | Migrations are transactional per file; fix forward with a new migration. |
+| **Deploy backend** (`supabase-deploy.yml`) | Manual | `db push` + `functions deploy`. Type the project ref to confirm. | Fails at "Link project" or with `403`: the `SUPABASE_ACCESS_TOKEN` has expired or lacks a permission; make a new one (SETUP.md step 4) and update the secret. Otherwise migrations are transactional per file; fix forward with a new migration. |
 
 GitHub disables scheduled workflows in a repo with no activity for 60 days. If that happens, re-enable them from the Actions tab.
 

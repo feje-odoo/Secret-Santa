@@ -100,8 +100,13 @@ In the repo on github.com: **Settings → Secrets and variables → Actions**.
 
 | Name | Value |
 | --- | --- |
-| `SUPABASE_ACCESS_TOKEN` | Supabase → your avatar → **Account preferences → Access Tokens** ([direct link](https://supabase.com/dashboard/account/tokens)) → **Generate new token**, name it `github-deploy`, copy it. It can manage your Supabase projects, so paste it **only** here. |
+| `SUPABASE_ACCESS_TOKEN` | Supabase → your avatar → **Account preferences → Access Tokens** ([direct link](https://supabase.com/dashboard/account/tokens)) → **Generate new token**, name it `github-deploy`, make the choices below, then copy it. It can manage your Supabase project, so paste it **only** here. |
 | `SUPABASE_DB_PASSWORD` | The database password from step 1. Forgot it? **Project Settings → Database → Reset database password**. |
+
+> 🔑 **Choices when making the access token.** Supabase asks for these before it saves the token, and you can't change them afterwards (make a new token instead):
+> - **Projects**: only your `secret-santa` project.
+> - **Permissions**: Deploy backend links to the project, installs database changes and uploads the server functions. So give **read and write** access to the **Database** and **Edge Functions**, and **read** access to the other project settings it offers. If a run later fails with a `403` or "missing permissions" error, the run's log names the permission that was missing: make a new token that includes it.
+> - **Expiry**: about **30 days** covers setup and the season. Avoid "never". The token is only used by Deploy backend, so the website, sign-in, keep-alive and backups all keep working after it expires.
 
 ## Step 5 · Install the backend (one button)
 
@@ -112,6 +117,8 @@ The database layout and server functions live as code in this repo. The **Deploy
 3. **Run workflow**, then wait for the green tick (1–2 minutes). Click the run to see each step if it goes red.
 
 Run it **once now**, and again whenever Claude tells you the database or server code changed. Website-only changes don't need it.
+
+> ⏰ **Reminder for later changes:** the access token from step 4 expires. Before you run Deploy backend again, check its expiry under Supabase → **Account preferences → Access Tokens**. If it has expired (or the run fails at "Link project"), generate a new one with the same choices as in step 4, then paste it into GitHub → **Settings → Secrets and variables → Actions → `SUPABASE_ACCESS_TOKEN` → Update**, and run the workflow again.
 
 ## Step 6 · Publish the website
 
@@ -155,6 +162,7 @@ The free Supabase plan pauses a project after a week without activity, and has n
 | "This site is not allowed to call the API" | `APP_URL` in Supabase doesn't match the site address. |
 | Site says "Almost there: backend not configured" | A `VITE_` variable is missing. Add it, then **Actions → CI and deploy → Run workflow**. |
 | **Deploy backend** fails at "Link project" | Wrong `SUPABASE_PROJECT_REF`, expired `SUPABASE_ACCESS_TOKEN`, or wrong `SUPABASE_DB_PASSWORD`. |
+| **Deploy backend** fails with `403` / "missing permissions" | The access token lacks a permission; the log names it. Make a new token that includes it (step 4) and update the secret. |
 | Everything fails suddenly | Project paused: Supabase dashboard → **Restore project**, then run Keep-alive. |
 
 <details>
