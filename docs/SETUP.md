@@ -51,16 +51,16 @@ Sign in to Google Cloud with your **personal** Gmail.
    - Agree to the policy → **Create**.
 3. **Branding** (left menu), fill in and **Save**:
    - **App logo**: leave empty. A logo makes Google review the app.
-   - **Application home page**: `https://YOUR-GITHUB-USERNAME.github.io/secret-santa/`
-   - **Application privacy policy link**: `https://YOUR-GITHUB-USERNAME.github.io/secret-santa/privacy.html`
+   - **Application home page**: `https://feje-odoo.github.io/Secret-Santa/`
+   - **Application privacy policy link**: `https://feje-odoo.github.io/Secret-Santa/privacy.html`
    - **Terms of service link**: leave empty.
-   - **Authorised domains** → **Add domain**: `YOUR-GITHUB-USERNAME.github.io` (all lowercase).
+   - **Authorised domains** → **Add domain**: `feje-odoo.github.io` (all lowercase).
    - Developer contact email: your personal Gmail.
    The pages don't need to be live yet; they appear once the site is published in step 6.
 4. **Audience** → **Publish app** → **Confirm**. Until you do, only listed test users can sign in. The app asks only for basic sign-in info (name and email), so Google doesn't need to review it.
 5. **Clients** → **Create client**:
    - **Application type**: Web application. **Name**: `Secret Santa web`.
-   - **Authorised redirect URIs** → **Add URI**: your site address, with the trailing slash. It will be `https://YOUR-GITHUB-USERNAME.github.io/secret-santa/` (step 6 confirms it; come back and fix it if it differs).
+   - **Authorised redirect URIs** → **Add URI**: your site address, with the trailing slash. It will be `https://feje-odoo.github.io/Secret-Santa/` (step 6 confirms it; come back and fix it if it differs).
    - **Create** → copy the **Client ID** (ends in `.apps.googleusercontent.com`). You don't need the client secret.
 
 ## Step 3 · Server settings in Supabase
@@ -76,7 +76,7 @@ These are private settings for the server functions. They're typed into Supabase
 | `ALLOWED_EMAIL_DOMAINS` | `yourcompany.com` (comma-separate several). Only company-managed Google Workspace accounts on these domains can sign in. |
 | `ADMIN_EMAILS` | Your work email address. Gives you the Admin page. Stays private in Supabase. |
 | `GOOGLE_CLIENT_ID` | The Client ID from step 2. |
-| `APP_URL` | Your site address, e.g. `https://YOUR-GITHUB-USERNAME.github.io/secret-santa/` |
+| `APP_URL` | Your site address: `https://feje-odoo.github.io/Secret-Santa/` |
 
 You can edit these any time; changes apply within a minute.
 
