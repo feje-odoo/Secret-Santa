@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { Avatar } from '../ui';
 import { burst } from './confetti';
 
-export function Reveal({ name, emoji, onRevealed, onContinue }: { name: string; emoji: string | null; onRevealed: () => void; onContinue: () => void }) {
+export function Reveal({ name, emoji, bg, sticker, onRevealed, onContinue }: {
+  name: string; emoji: string | null; bg?: string | null; sticker?: string | null; onRevealed: () => void; onContinue: () => void;
+}) {
   const [stage, setStage] = useState<'wrapped' | 'opening' | 'open'>('wrapped');
 
   function open() {
@@ -31,7 +33,7 @@ export function Reveal({ name, emoji, onRevealed, onContinue }: { name: string; 
         <div className="reveal-tag" role="status">
           <span className="tag-hole" aria-hidden />
           <span className="reveal-to">You’re gifting</span>
-          <Avatar name={name} emoji={emoji} size="lg" />
+          <Avatar name={name} emoji={emoji} bg={bg} sticker={sticker} size="xl" />
           <strong className="reveal-name">{name}</strong>
           <span className="reveal-shh">🤫 Keep it secret!</span>
           <button className="btn btn-primary btn-small reveal-continue" onClick={onContinue}>

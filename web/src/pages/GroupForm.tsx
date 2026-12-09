@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { rpc, type GroupDetail, type RevealMode } from '../api';
+import { useMe } from '../auth';
+import { pageCache } from '../cache';
 import { config } from '../config';
-import { todayIso } from '../format';
+import { tidyCountry, todayIso } from '../format';
 import { Link, navigate } from '../router';
 import { Button, Field, LoadError, Notice, PageHeader, Spinner, errorText, useLoad, useToast } from '../ui';
 
@@ -9,15 +11,15 @@ const EMOJIS = ['🎁', '🎄', '⛄', '🦌', '🌟', '🍪', '🧦', '🔔', '
 const CURRENCIES = ['GBP', 'EUR', 'USD', 'CAD', 'AUD', 'INR', 'SGD', 'CHF', 'SEK', 'PLN'];
 
 type Form = {
-  name: string; description: string; emoji: string; department: string;
+  name: string; description: string; emoji: string; department: string; country: string;
   budget_min: string; budget_max: string; currency: string;
   exchange_date: string; draw_date: string; signup_deadline: string;
   max_participants: string; open_to_all: boolean; organiser_participating: boolean;
   reveal_mode: RevealMode;
 };
 
-const blank = (): Form => ({
-  name: '', description: '', emoji: '🎁', department: '',
+const blank = (country: string): Form => ({
+  name: '', description: '', emoji: '🎁', department: '', country,
   budget_min: '', budget_max: '', currency: config.defaultCurrency,
   exchange_date: '', draw_date: '', signup_deadline: '',
   max_participants: '', open_to_all: false, organiser_participating: true,
@@ -27,8 +29,9 @@ const blank = (): Form => ({
 export function GroupForm({ groupId }: { groupId?: string }) {
   const editing = Boolean(groupId);
   const toast = useToast();
+  const me = useMe();
   const existing = useLoad(async () => (groupId ? rpc<GroupDetail>('group_get', { p_group: groupId }) : null), [groupId]);
-  const [form, setForm] = useState<Form>(blank);
+  const [form, setForm] = useState<Form>(() => blank(me.country ?? ''));
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +40,7 @@ export function GroupForm({ groupId }: { groupId?: string }) {
     const g = existing.data?.group;
     if (!g) return;
     setForm({
-      name: g.name, description: g.description, emoji: g.emoji, department: g.department ?? '',
+      name: g.name, description: g.description, emoji: g.emoji, department: g.department ?? '', country: g.country ?? '',
       budget_min: g.budget_min?.toString() ?? '', budget_max: g.budget_max?.toString() ?? '', currency: g.currency,
       exchange_date: g.exchange_date, draw_date: g.draw_date ?? '', signup_deadline: g.signup_deadline ?? '',
       max_participants: g.max_participants?.toString() ?? '', open_to_all: g.open_to_all,
@@ -54,8 +57,11 @@ export function GroupForm({ groupId }: { groupId?: string }) {
     setError(null);
     if (!form.name.trim()) return setError('Give your group a name.');
     if (!form.exchange_date) return setError('Pick the day you’ll swap gifts.');
-    const { organiser_participating, ...data } = form;
+    const { organiser_participating, ...rest } = form;
+    const data = { ...rest, country: tidyCountry(rest.country) };
     setBusy(true);
+    pageCache.drop('groups_mine');
+    pageCache.drop('dashboard');
     try {
       if (editing) {
         await rpc('group_update', { p_group: groupId, p_data: data });
@@ -117,14 +123,26 @@ export function GroupForm({ groupId }: { groupId?: string }) {
           </Field>
         </div>
 
-        <Field id="g-dept" label="Team or department (optional)" hint="Lets people filter the company dashboard.">
-          <input id="g-dept" value={form.department} onChange={(e) => set('department', e.target.value)} maxLength={60} placeholder="e.g. Sales" />
-        </Field>
+        <div className="form-row">
+          <Field id="g-country" label="Country" hint="Helps people find groups near them.">
+            <input id="g-country" value={form.country} onChange={(e) => set('country', e.target.value)} onBlur={() => set('country', tidyCountry(form.country))} maxLength={60} placeholder="e.g. Belgium" autoComplete="country-name" />
+          </Field>
+          <Field id="g-dept" label="Team (optional)" hint="Lets people filter by team.">
+            <input id="g-dept" value={form.department} onChange={(e) => set('department', e.target.value)} maxLength={60} placeholder="e.g. Sales" />
+          </Field>
+        </div>
 
-        <label className="check">
-          <input type="checkbox" checked={form.open_to_all} onChange={(e) => set('open_to_all', e.target.checked)} />
-          <span><strong>Open to everyone.</strong> Anyone at the company can join from the dashboard without an invite.</span>
-        </label>
+        <fieldset className="field choice">
+          <legend>Who can join from the company page?</legend>
+          <label className="check">
+            <input type="radio" name="open_to_all" checked={!form.open_to_all} onChange={() => set('open_to_all', false)} />
+            <span><strong>People ask, you approve.</strong> You get a request and choose who joins. Your invite link always works.</span>
+          </label>
+          <label className="check">
+            <input type="radio" name="open_to_all" checked={form.open_to_all} onChange={() => set('open_to_all', true)} />
+            <span><strong>Anyone can join straight away.</strong> Good for big, open groups.</span>
+          </label>
+        </fieldset>
 
         <fieldset className="field choice">
           <legend>When can people see who has whom?</legend>
@@ -171,7 +189,7 @@ export function GroupForm({ groupId }: { groupId?: string }) {
         {error ? <Notice kind="error">{error}</Notice> : null}
         <div className="form-actions">
           <Button type="submit" loading={busy}>{editing ? 'Save changes' : 'Create group'}</Button>
-          <Link to={editing ? `/g/${groupId}` : '/'} className="btn btn-ghost">Cancel</Link>
+          <Link to={editing ? `/g/${groupId}` : '/groups'} className="btn btn-ghost">Cancel</Link>
         </div>
       </form>
     </div>

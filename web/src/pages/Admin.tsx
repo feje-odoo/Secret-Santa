@@ -29,7 +29,8 @@ const EVENT_LABELS: Record<string, string> = {
   invite_sent: 'Sent an invite', invite_accepted: 'Accepted an invite', draw_completed: 'Ran a draw',
   reveal_viewed: 'Unwrapped their match', gift_marked_purchased: 'Bought a gift', gift_marked_given: 'Gave a gift',
   gift_marked_received: 'Got a gift', group_completed: 'Group completed', feedback_submitted: 'Rated the experience',
-  dashboard_viewed: 'Viewed the dashboard',
+  dashboard_viewed: 'Opened the company page', join_requested: 'Asked to join a group',
+  join_request_decided: 'Answered a join request',
 };
 
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '–');
@@ -38,7 +39,7 @@ export function Admin() {
   const me = useMe();
   const [tab, setTab] = useState<'analytics' | 'accounts' | 'groups'>('analytics');
   if (!me.is_admin) {
-    return <div className="narrow"><Empty icon="🔒" title="Admins only"><Link to="/">Back to my groups</Link></Empty></div>;
+    return <div className="narrow"><Empty icon="🔒" title="Admins only"><Link to="/groups">Back to my groups</Link></Empty></div>;
   }
   return (
     <div className="page admin">

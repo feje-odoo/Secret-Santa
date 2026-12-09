@@ -1,20 +1,30 @@
-// The company-wide dashboard. Aggregates only: group names, sizes and
-// progress counts. Never people, pairings or wishlists.
+// The company page, and home after signing in: start a group, or find one
+// to join. Aggregates only: group names, sizes and progress counts. Never
+// people, pairings or wishlists.
 import { useMemo, useState } from 'react';
 import { rpc, type Dashboard, type DashboardGroup } from '../api';
 import { track } from '../analytics';
-import { MeterList, StatTile } from '../components/charts';
-import { countdown, formatDate } from '../format';
+import { useMe } from '../auth';
+import { pageCache } from '../cache';
+import { BarList, MeterList } from '../components/charts';
+import { config } from '../config';
+import { budget, countdown, formatDate } from '../format';
 import { Link, navigate } from '../router';
-import { Button, Empty, LoadError, PageHeader, Spinner, StatusPill, errorText, useLoad, useToast } from '../ui';
+import { Button, Empty, LoadError, Spinner, StatusPill, errorText, useLoad, useToast } from '../ui';
 
-type StageFilter = 'all' | 'open' | 'drawn' | 'completed';
+type Stage = 'active' | 'joinable' | 'completed' | 'all';
+const STAGES: [Stage, string][] = [['active', 'Active'], ['joinable', 'Open to join'], ['completed', 'Finished'], ['all', 'All']];
+const ORDER = { open: 0, drawn: 1, completed: 2, cancelled: 3 } as const;
+
+const canJoin = (g: DashboardGroup) => g.status === 'open' && !g.is_member && !g.join_blocker;
 
 export function DashboardPage() {
-  const { data, error, loading, reload } = useLoad(() => rpc<Dashboard>('dashboard'));
+  const me = useMe();
+  const { data, error, loading, reload, setData } = useLoad(() => rpc<Dashboard>('dashboard'), [], 'dashboard');
   const [q, setQ] = useState('');
+  const [country, setCountry] = useState('all');
   const [dept, setDept] = useState('all');
-  const [stage, setStage] = useState<StageFilter>('all');
+  const [stage, setStage] = useState<Stage>('active');
 
   const departments = useMemo(
     () => [...new Set((data?.groups ?? []).map((g) => g.department).filter(Boolean) as string[])].sort(),
@@ -22,86 +32,127 @@ export function DashboardPage() {
   );
   const groups = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (data?.groups ?? []).filter(
-      (g) =>
-        (!needle || g.name.toLowerCase().includes(needle)) &&
+    return (data?.groups ?? [])
+      .filter((g) =>
+        (!needle || g.name.toLowerCase().includes(needle) || (g.department ?? '').toLowerCase().includes(needle)) &&
+        (country === 'all' || (g.country ?? '').toLowerCase() === country) &&
         (dept === 'all' || g.department === dept) &&
-        (stage === 'all' || g.status === stage),
-    );
-  }, [data, q, dept, stage]);
+        (stage === 'all' ||
+          (stage === 'active' && (g.status === 'open' || g.status === 'drawn')) ||
+          (stage === 'joinable' && canJoin(g)) ||
+          (stage === 'completed' && g.status === 'completed')))
+      .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.exchange_date.localeCompare(b.exchange_date) || a.name.localeCompare(b.name));
+  }, [data, q, country, dept, stage]);
 
   const filtered = (k: string, v: string) => track('dashboard_filtered', { filter: k, value: k === 'search' ? 'text' : v });
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <div className="narrow"><LoadError error={error} retry={reload} /></div>;
   if (!data) return null;
+
   const h = data.headline;
-  const inAny = data.groups.some((g) => g.is_member);
-  const openToJoin = data.groups.filter((g) => g.open_to_all && !g.is_member);
-  const topDept = data.departments[0];
+  const mine = data.groups.filter((g) => g.is_member).length;
+  const joinable = data.groups.filter(canJoin).length;
+  const countries = data.countries ?? [];
+  const first = me.display_name.split(' ')[0];
+
+  const update = (id: string, patch: Partial<DashboardGroup>) =>
+    setData({ ...data, groups: data.groups.map((g) => (g.id === id ? { ...g, ...patch } : g)) });
 
   return (
-    <div className="page dashboard">
-      <PageHeader eyebrow="Across the company" title="The Secret Santa season">
-        <p className="lede">Who’s taking part and how far along everyone is. Just the numbers, never who’s gifting whom.</p>
-      </PageHeader>
+    <div className="page company">
+      <header className="company-head">
+        <p className="eyebrow">Hi {first} {me.avatar_emoji ?? '👋'}</p>
+        <h1 className="display-sm">Secret Santa{config.orgName ? ` at ${config.orgName}` : ''}</h1>
+        <p className="lede">
+          {h.active_groups > 0
+            ? `${h.active_groups} ${h.active_groups === 1 ? 'group is' : 'groups are'} running right now${joinable ? `, and ${joinable} ${joinable === 1 ? 'is' : 'are'} open to join` : ''}.`
+            : 'No groups are running yet. Be the first to start one!'}
+        </p>
+      </header>
 
-      <section className="hero-stat card">
-        <div>
-          <span className="stat-label">Gifts handed over so far</span>
-          <span className="hero-figure">{h.gifts_given.toLocaleString()}</span>
-          <span className="stat-sub">{h.gifts_received.toLocaleString()} confirmed received</span>
+      <section className="start-banner" aria-labelledby="start-title">
+        <span className="start-banner-art" aria-hidden>🎄</span>
+        <div className="start-banner-text">
+          <h2 id="start-title">Start your own group</h2>
+          <p>Name it, set a budget, share one link with your team. Takes a minute.</p>
         </div>
-        <div className="kpis">
-          <StatTile label="Groups" value={h.groups} sub={`${h.completed_groups} completed`} />
-          <StatTile label="People taking part" value={h.participants} sub={`of ${h.people_signed_up} signed up`} />
-          {topDept ? <StatTile label="Most active team" value={topDept.department} sub={`${topDept.participants} taking part`} /> : null}
+        <div className="start-banner-actions">
+          <Link to="/groups/new" className="btn btn-gold">Start a group</Link>
+          <Link to="/groups" className="btn btn-on-dark">My groups{mine ? ` (${mine})` : ''}</Link>
         </div>
       </section>
 
-      {!inAny ? (
-        <section className="cta-card">
-          <div>
-            <h2>Want in?</h2>
-            <p>{openToJoin.length ? 'Some groups are open to everyone: join one below, or start your own.' : 'Start a group for your team. It takes under a minute.'}</p>
-          </div>
-          <Link to="/groups/new" className="btn btn-gold">Start a group</Link>
-        </section>
-      ) : null}
+      <dl className="stat-strip" aria-label="This season so far">
+        <div><dt>Active groups</dt><dd>{h.active_groups.toLocaleString()}</dd></div>
+        <div><dt>People playing</dt><dd>{h.participants.toLocaleString()}</dd></div>
+        <div><dt>{h.countries === 1 ? 'Country' : 'Countries'}</dt><dd>{h.countries.toLocaleString()}</dd></div>
+        <div><dt>Gifts given</dt><dd>{h.gifts_given.toLocaleString()}</dd></div>
+      </dl>
 
-      <section aria-label="Groups" className="dash-groups">
+      <section aria-labelledby="groups-title" className="company-groups">
+        <div className="section-head">
+          <h2 id="groups-title">Groups <span className="count">{groups.length}</span></h2>
+        </div>
         <div className="filters" role="search">
-          <input type="search" placeholder="Search groups" aria-label="Search groups by name" value={q}
+          <input type="search" placeholder="Search groups or teams" aria-label="Search groups" value={q}
             onChange={(e) => setQ(e.target.value)} onBlur={() => q && filtered('search', q)} />
-          <select aria-label="Filter by team" value={dept} onChange={(e) => { setDept(e.target.value); filtered('department', 'set'); }}>
-            <option value="all">All teams</option>
-            {departments.map((d) => <option key={d}>{d}</option>)}
-          </select>
-          <div className="segmented" role="group" aria-label="Filter by stage">
-            {(['all', 'open', 'drawn', 'completed'] as StageFilter[]).map((s) => (
-              <button key={s} aria-pressed={stage === s} onClick={() => { setStage(s); filtered('stage', s); }}>
-                {s === 'all' ? 'All' : s === 'open' ? 'Signing up' : s === 'drawn' ? 'Drawn' : 'Done'}
-              </button>
+          <div className="segmented" role="group" aria-label="Show">
+            {STAGES.map(([s, label]) => (
+              <button key={s} aria-pressed={stage === s} onClick={() => { setStage(s); filtered('stage', s); }}>{label}</button>
             ))}
           </div>
+          {departments.length > 1 ? (
+            <select aria-label="Filter by team" value={dept} onChange={(e) => { setDept(e.target.value); filtered('department', 'set'); }}>
+              <option value="all">All teams</option>
+              {departments.map((d) => <option key={d}>{d}</option>)}
+            </select>
+          ) : null}
         </div>
+        {countries.length > 1 ? (
+          <div className="chips" role="group" aria-label="Filter by country">
+            <button className="chip" aria-pressed={country === 'all'} onClick={() => setCountry('all')}>🌍 All countries</button>
+            {countries.map((c) => {
+              const key = c.country.toLowerCase();
+              return (
+                <button key={key} className="chip" aria-pressed={country === key}
+                  onClick={() => { setCountry(country === key ? 'all' : key); filtered('country', 'set'); }}>
+                  {c.country} <span className="chip-count">{c.groups}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
 
         {groups.length === 0 ? (
-          <Empty icon="🔍" title={data.groups.length ? 'No groups match' : 'No groups yet'}>
-            <p>{data.groups.length ? 'Try a different filter.' : 'Be the first! Start a group for your team.'}</p>
+          <Empty icon={data.groups.length ? '🔍' : '🎁'} title={data.groups.length ? 'No groups match' : 'No groups yet'}>
+            <p>{data.groups.length ? 'Try another filter, or start a group of your own.' : 'Start the first group and invite your team.'}</p>
+            {data.groups.length && (stage !== 'all' || country !== 'all' || q || dept !== 'all') ? (
+              <Button variant="secondary" small onClick={() => { setStage('all'); setCountry('all'); setQ(''); setDept('all'); }}>Show all groups</Button>
+            ) : <Link to="/groups/new" className="btn btn-primary">Start a group</Link>}
           </Empty>
         ) : (
-          <ul className="dash-grid">
-            {groups.map((g) => <DashCard key={g.id} g={g} />)}
+          <ul className="gcard-grid">
+            {groups.map((g) => <GroupCard key={g.id} g={g} onChange={(patch) => update(g.id, patch)} />)}
           </ul>
         )}
       </section>
 
       <div className="dash-bottom">
+        {countries.length ? (
+          <section className="card">
+            <h2>Playing around the world</h2>
+            <p className="muted small">People in groups, by each group’s country.</p>
+            <BarList label="People taking part by country" rows={countries.map((c) => ({
+              name: c.country, value: c.participants,
+              tip: `${c.country}: ${c.participants} ${c.participants === 1 ? 'person' : 'people'} in ${c.groups} ${c.groups === 1 ? 'group' : 'groups'}`,
+            }))} />
+          </section>
+        ) : null}
         {data.departments.length ? (
           <section className="card">
-            <h2>Participation by team</h2>
-            <p className="muted">People in at least one group, out of everyone signed up from that team.</p>
+            <h2>Taking part, by team</h2>
+            <p className="muted small">People in at least one group, out of everyone signed up from that team.</p>
             <MeterList
               label="Participation by team"
               rows={data.departments.map((d) => ({
@@ -127,49 +178,118 @@ export function DashboardPage() {
   );
 }
 
-function DashCard({ g }: { g: DashboardGroup }) {
+function GroupCard({ g, onChange }: { g: DashboardGroup; onChange: (patch: Partial<DashboardGroup>) => void }) {
+  const sub = [g.country ? `📍 ${g.country}` : null, g.department].filter(Boolean).join(' · ');
+  return (
+    <li className={`gcard${g.is_member ? ' gcard-mine' : ''}`}>
+      <div className="gcard-top">
+        <span className="gcard-emoji" aria-hidden>{g.emoji}</span>
+        <div className="gcard-title">
+          <h3>{g.is_member ? <Link to={`/g/${g.id}`}>{g.name}</Link> : g.name}</h3>
+          {sub ? <p className="gcard-sub">{sub}</p> : null}
+        </div>
+        {g.is_member ? <span className="pill pill-ghost">You’re in</span> : null}
+      </div>
+      {g.description ? <p className="gcard-desc">{g.description}</p> : null}
+      <dl className="gcard-facts">
+        <div><dt>People</dt><dd>{g.members}{g.max_participants ? ` / ${g.max_participants}` : ''}</dd></div>
+        <div><dt>Budget</dt><dd>{budget(g.budget_min, g.budget_max, g.currency)}</dd></div>
+        <div><dt>Exchange</dt><dd>{formatDate(g.exchange_date, { weekday: undefined })} <span className="muted">· {countdown(g.exchange_date)}</span></dd></div>
+      </dl>
+      <GroupProgress g={g} />
+      <CardAction g={g} onChange={onChange} />
+    </li>
+  );
+}
+
+function GroupProgress({ g }: { g: DashboardGroup }) {
+  if (g.status === 'open') {
+    return (
+      <div className="gcard-progress">
+        <StatusPill status="open" />
+        <span className="small muted">{g.draw_date ? `Names drawn ${formatDate(g.draw_date)}` : 'Names drawn when the organiser is ready'}</span>
+      </div>
+    );
+  }
+  if (g.status === 'completed') {
+    return (
+      <div className="gcard-progress">
+        <StatusPill status="completed" />
+        <span className="small muted">{g.received} of {g.participants} gifts received 🎉</span>
+      </div>
+    );
+  }
+  return (
+    <div className="gcard-progress gcard-progress-drawn">
+      <StatusPill status="drawn" exchangeDate={g.exchange_date} />
+      <MeterList label={`${g.name} progress`} rows={[
+        { name: 'Unwrapped', value: g.revealed ?? 0, max: g.participants },
+        { name: 'Given', value: g.given, max: g.participants },
+        { name: 'Received', value: g.received, max: g.participants },
+      ]} />
+    </div>
+  );
+}
+
+function CardAction({ g, onChange }: { g: DashboardGroup; onChange: (patch: Partial<DashboardGroup>) => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  async function join() {
+
+  async function ask() {
     setBusy(true);
     try {
-      await rpc('group_join', { p_kind: 'open', p_token: g.id });
-      toast(`You joined ${g.name}!`, 'success');
-      navigate(`/g/${g.id}`);
+      const res = await rpc<{ status: 'member' | 'pending'; id: string }>('group_request_join', { p_group: g.id });
+      pageCache.drop('groups_mine');
+      if (res.status === 'member') {
+        toast(`You joined ${g.name}!`, 'success');
+        navigate(`/g/${g.id}`);
+        return;
+      }
+      onChange({ my_request: 'pending' });
+      toast('Request sent. You’ll get an update when the organiser replies.', 'success');
     } catch (e) {
       toast(errorText(e), 'error');
+    } finally {
       setBusy(false);
     }
   }
-  const drawn = g.status !== 'open';
+
+  async function cancel() {
+    setBusy(true);
+    try {
+      await rpc('group_cancel_request', { p_group: g.id });
+      onChange({ my_request: null });
+    } catch (e) {
+      toast(errorText(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (g.is_member) {
+    return <div className="gcard-action"><Link to={`/g/${g.id}`} className="btn btn-secondary btn-small">Open group →</Link></div>;
+  }
+  if (g.status !== 'open') return null;
+  if (g.my_request === 'pending') {
+    return (
+      <div className="gcard-action">
+        <span className="request-sent">⏳ Request sent to the organiser</span>
+        <button className="link small" onClick={cancel} disabled={busy}>Cancel request</button>
+      </div>
+    );
+  }
+  if (g.my_request === 'declined') {
+    return <div className="gcard-action"><span className="small muted">The organiser didn’t accept your request this time.</span></div>;
+  }
+  if (g.join_blocker) {
+    return <div className="gcard-action"><span className="small muted">{g.join_blocker}</span></div>;
+  }
   return (
-    <li className="dash-card card">
-      <div className="dash-card-head">
-        <span className="dash-emoji" aria-hidden>{g.emoji}</span>
-        <div>
-          <h3>{g.is_member ? <Link to={`/g/${g.id}`}>{g.name}</Link> : g.name}</h3>
-          <p className="muted small">{g.department ?? 'Any team'} · {g.participants} {g.participants === 1 ? 'person' : 'people'}</p>
-        </div>
-      </div>
-      <div className="dash-card-meta">
-        <StatusPill status={g.status} exchangeDate={g.exchange_date} />
-        <span className="small muted">Exchange {formatDate(g.exchange_date)} · {countdown(g.exchange_date)}</span>
-      </div>
-      {drawn ? (
-        <MeterList
-          label={`${g.name} progress`}
-          rows={[
-            { name: 'Bought', value: g.purchased, max: g.participants },
-            { name: 'Given', value: g.given, max: g.participants },
-            { name: 'Received', value: g.received, max: g.participants },
-          ]}
-        />
-      ) : (
-        <p className="small muted">{g.draw_date ? `Names drawn ${formatDate(g.draw_date)}` : 'Waiting for the draw'}</p>
-      )}
-      {g.is_member ? <span className="pill pill-ghost">You’re in</span> : g.open_to_all ? (
-        <Button small variant="gold" loading={busy} onClick={join}>Join this group</Button>
-      ) : null}
-    </li>
+    <div className="gcard-action">
+      <Button small variant={g.open_to_all ? 'primary' : 'secondary'} loading={busy} onClick={ask}>
+        {g.open_to_all ? 'Join group' : 'Ask to join'}
+      </Button>
+      <span className="small muted">{g.open_to_all ? 'Open to everyone' : 'The organiser approves requests'}</span>
+    </div>
   );
 }

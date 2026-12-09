@@ -1,6 +1,7 @@
 // End-to-end walkthrough of the main journey against the local stack:
 // sign in, onboard, create a group, invite by link, join, wishlist, draw,
-// reveal, mark gifts, complete, dashboard and admin. Saves screenshots.
+// reveal, mark gifts, complete, the company page (country filter, asking to
+// join, organiser approval) and admin. Saves screenshots.
 //
 //   node scripts/local-stack.mjs --fresh   # in one terminal
 //   npm run dev                            # in another
@@ -24,18 +25,22 @@ const shot = async (page, name) => {
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
 };
 
-async function person(name, { mobile = false, dept = 'Sales', admin = false } = {}) {
+async function person(name, { mobile = false, dept = 'Sales', country = 'Belgium', admin = false } = {}) {
   const ctx = await browser.newContext(mobile ? { ...devices['iPhone 13'] } : { viewport: { width: 1280, height: 860 }, deviceScaleFactor: SCALE });
   const page = await ctx.newPage();
   page.on('dialog', (d) => d.accept());
   page.on('pageerror', (e) => console.error(`[${name}] page error:`, e.message));
   const email = admin ? 'admin@example.com' : `${name.toLowerCase()}.${run}@example.com`;
-  return { name, page, email, dept };
+  return { name, page, email, dept, country };
 }
+
+// The Google button: "Log in with your … account" on the start page,
+// "Continue with Google" on the sign-in page.
+const googleButton = (page) => page.getByRole('button', { name: /log in with your|continue with google/i });
 
 // Signs in through the local stack's stand-in Google page.
 async function googleAccount(page, email, { name = '', personal = false } = {}) {
-  await page.getByRole('button', { name: /sign in with google/i }).click();
+  await googleButton(page).click();
   await page.getByRole('heading', { name: /choose an account/i }).waitFor();
   await page.getByLabel('Email').fill(email);
   if (name) await page.getByLabel('Name').fill(name);
@@ -46,20 +51,26 @@ async function googleAccount(page, email, { name = '', personal = false } = {}) 
 async function signIn(p, startUrl = APP) {
   const { page } = p;
   await page.goto(startUrl);
-  const landing = page.getByRole('link', { name: /sign in with your work account/i });
-  const google = page.getByRole('button', { name: /sign in with google/i });
-  await google.or(landing).first().waitFor();
-  if (await landing.isVisible()) await landing.click();
+  await googleButton(page).first().waitFor();
   await googleAccount(page, p.email, { name: `${p.name} (from Google)` });
-  await page.getByRole('heading', { name: /let’s get you set up/i }).or(page.getByRole('heading', { name: /^hi /i })).first().waitFor();
-  if (await page.getByRole('heading', { name: /let’s get you set up/i }).isVisible()) {
+  const setup = page.getByRole('heading', { name: /set up your profile/i });
+  await setup.or(page.getByRole('navigation', { name: 'Main' })).first().waitFor();
+  if (await setup.isVisible()) {
     // The name Google gave is suggested; people can change it.
     const field = page.getByRole('textbox', { name: 'Your name' });
     if ((await field.inputValue()) !== `${p.name} (from Google)`) throw new Error('Google name was not suggested');
     await field.fill(p.name);
-    await page.getByRole('textbox', { name: /team or department/i }).fill(p.dept);
+    await page.getByRole('textbox', { name: 'Country' }).fill(p.country);
+    await page.getByRole('textbox', { name: /^team/i }).fill(p.dept);
+    await page.getByRole('tab', { name: 'Festive' }).click();
+    await page.getByRole('button', { name: '🎅' }).first().click();
+    await page.getByRole('button', { name: 'Gold foil' }).click();
+    await page.getByRole('button', { name: '✨' }).click();
+    if (p.name === 'Olive') await shot(page, '02a-profile-setup');
+    const t0 = Date.now();
     await page.getByRole('button', { name: /let’s go/i }).click();
     await page.getByRole('navigation', { name: 'Main' }).waitFor();
+    if (Date.now() - t0 > 1500) throw new Error(`"Let's go" took ${Date.now() - t0} ms`);
   }
   // The token must not be left in the address bar.
   if (page.url().includes('id_token')) throw new Error('ID token left in the URL');
@@ -71,10 +82,10 @@ try {
   // --- Organiser -----------------------------------------------------------
   const olive = await person('Olive', { dept: 'Sales' });
   await olive.page.goto(APP);
-  await olive.page.getByRole('heading', { level: 1, name: /draw names/i }).waitFor();
+  await olive.page.getByRole('heading', { level: 1, name: /secret santa/i }).waitFor();
   await shot(olive.page, '01-landing');
-  await olive.page.getByRole('link', { name: /sign in with your work account/i }).click();
-  await olive.page.getByRole('button', { name: /sign in with google/i }).waitFor();
+  await olive.page.goto(`${APP}#/signin`);
+  await googleButton(olive.page).waitFor();
   await shot(olive.page, '01b-signin');
   await googleAccount(olive.page, 'someone@gmail.com', { personal: true });
   await olive.page.getByText(/this app is for colleagues only/i).waitFor();
@@ -84,8 +95,10 @@ try {
   step('personal Google account with a work address rejected');
   await olive.page.goto(APP);
   await signIn(olive);
-  await olive.page.getByRole('heading', { name: /hi olive/i }).waitFor();
-  await shot(olive.page, '02-home-empty');
+  // Home after signing in is the company page.
+  await olive.page.getByRole('heading', { name: /secret santa at/i }).waitFor();
+  await olive.page.getByText('Start your own group').waitFor();
+  await shot(olive.page, '02-company-empty');
   step('organiser signed in and onboarded');
 
   await olive.page.getByRole('link', { name: /start a group/i }).first().click();
@@ -94,7 +107,8 @@ try {
   await olive.page.getByLabel('Exchange date').fill(exchange);
   await olive.page.getByLabel('Budget from').fill('10');
   await olive.page.getByLabel('Budget up to').fill('20');
-  await olive.page.getByLabel(/team or department/i).fill('Sales');
+  await olive.page.getByLabel('Team (optional)').fill('Sales');
+  if ((await olive.page.getByLabel('Country').inputValue()) !== 'Belgium') throw new Error('group country should default to mine');
   await shot(olive.page, '03-create-group');
   await olive.page.getByRole('button', { name: /create group/i }).click();
   await olive.page.getByRole('heading', { name: 'Sales Team Elves' }).waitFor();
@@ -105,7 +119,7 @@ try {
   // --- Members join via the link -------------------------------------------
   const members = [
     await person('Sam', { mobile: true, dept: 'Sales' }),
-    await person('Priya', { dept: 'Marketing' }),
+    await person('Priya', { dept: 'Marketing', country: 'india' }),
     await person('Tom', { dept: 'Sales' }),
   ];
   for (const m of members) {
@@ -129,12 +143,16 @@ try {
 
   // --- Draw ------------------------------------------------------------------
   await olive.page.reload();
+  await olive.page.getByText(/4 taking part/).first().waitFor();
+  await olive.page.getByText(/1 of 4 added a wishlist/).waitFor();
+  await shot(olive.page, '05b-draw-planner');
   await olive.page.getByRole('button', { name: /draw names now/i }).click();
+  await olive.page.getByRole('dialog').getByRole('button', { name: 'Draw names' }).click();
   await olive.page.getByRole('heading', { name: /you’re gifting|the names are drawn/i }).first().waitFor();
   step('draw done');
 
   // Sam unwraps on mobile.
-  await sam.page.goto(APP);
+  await sam.page.goto(`${APP}#/groups`);
   await sam.page.getByText(/unwrap your match/i).first().click();
   await sam.page.getByRole('button', { name: /unwrap to see who you are gifting/i }).waitFor();
   await shot(sam.page, '06-reveal-wrapped-mobile');
@@ -154,7 +172,7 @@ try {
   // Everyone gives, then receives.
   const everyone = [olive, ...members];
   for (const p of everyone) {
-    await p.page.goto(APP);
+    await p.page.goto(`${APP}#/groups`);
     await p.page.locator('.gift-tag-link').first().click();
     const unwrap = p.page.getByRole('button', { name: /unwrap to see/i });
     const handed = p.page.getByRole('button', { name: /i’ve handed it over/i });
@@ -181,17 +199,50 @@ try {
   await olive.page.getByRole('radio', { name: '5 out of 5' }).click();
   step('group completed and rated');
 
-  // --- Dashboard (viewer not in any group) -----------------------------------
-  const vera = await person('Vera', { dept: 'Marketing' });
+  // --- Company page: another group in another country ------------------------
+  const priya = members[1];
+  await priya.page.goto(`${APP}#/groups/new`);
+  await priya.page.getByLabel('Group name').fill('Pune Mince Pies');
+  await priya.page.getByLabel('Exchange date').fill(exchange);
+  if ((await priya.page.getByLabel('Country').inputValue()) !== 'India') throw new Error('country should be tidied to "India"');
+  await priya.page.getByRole('button', { name: /create group/i }).click();
+  await priya.page.getByRole('heading', { name: 'Pune Mince Pies' }).waitFor();
+  // Organisers can schedule the draw from the group page.
+  await priya.page.getByLabel('Draw automatically on').fill(new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10));
+  await priya.page.getByRole('button', { name: 'Save' }).click();
+  await priya.page.getByText(/names will be drawn automatically/i).first().waitFor();
+  step('second group created in India with a draw date');
+
+  const vera = await person('Vera', { dept: 'Marketing', country: 'India' });
   await signIn(vera);
-  await vera.page.goto(`${APP}#/dashboard`);
-  await vera.page.getByRole('heading', { name: /secret santa season/i }).waitFor();
+  await vera.page.getByRole('heading', { name: /secret santa at/i }).waitFor();
   const dashText = await vera.page.locator('main').innerText();
   for (const n of ['Olive', 'Sam', 'Priya', 'Tom']) {
-    if (dashText.includes(n)) throw new Error(`dashboard leaks a name: ${n}`);
+    if (dashText.includes(n)) throw new Error(`company page leaks a name: ${n}`);
   }
-  await shot(vera.page, '11-dashboard');
-  step('dashboard shows no names');
+  await vera.page.getByRole('button', { name: /all groups|^all$/i }).first().click();
+  await shot(vera.page, '11-company');
+  await vera.page.getByRole('button', { name: /^India/ }).click();
+  await vera.page.locator('.gcard-grid').getByText('Pune Mince Pies').first().waitFor();
+  if (await vera.page.locator('.gcard-grid').getByText('Sales Team Elves').count()) throw new Error('country filter did not filter');
+  await shot(vera.page, '11b-company-india');
+  step('company page shows no names, and filters by country');
+
+  // Vera asks to join; Priya approves.
+  await vera.page.locator('.gcard', { hasText: 'Pune Mince Pies' }).getByRole('button', { name: 'Ask to join' }).click();
+  await vera.page.getByText(/request sent/i).first().waitFor();
+  await shot(vera.page, '11c-request-sent');
+  await priya.page.reload();
+  await priya.page.getByRole('heading', { name: /asking to join/i }).waitFor();
+  await shot(priya.page, '11d-organiser-requests');
+  await priya.page.getByRole('button', { name: 'Accept' }).click();
+  await priya.page.getByText('Vera is in!').waitFor();
+  await vera.page.goto(`${APP}#/notifications`);
+  await vera.page.getByText(/your request to join "pune mince pies" was accepted/i).click();
+  await vera.page.getByRole('heading', { name: 'Pune Mince Pies' }).waitFor();
+  await vera.page.getByRole('heading', { name: /names are drawn on/i }).waitFor();
+  await shot(vera.page, '11e-member-waiting');
+  step('request to join approved by the organiser');
 
   // --- Admin -----------------------------------------------------------------
   const admin = await person('Ada', { admin: true, dept: 'People' });

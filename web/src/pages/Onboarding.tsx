@@ -1,92 +1,103 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { rpc, type Me } from '../api';
+import { holdRequestsUntil, rpcNow, type Me } from '../api';
 import { track } from '../analytics';
 import { returnTo, useAuth, useMe } from '../auth';
+import { AvatarPicker, type AvatarChoice } from '../components/AvatarPicker';
 import { config } from '../config';
+import { guessCountry, tidyCountry } from '../format';
 import { Link, navigate } from '../router';
-import { Avatar, Button, Field, errorText } from '../ui';
+import { Button, Field, useToast } from '../ui';
 import { SUGGESTED_NAME_KEY } from './SignIn';
 
-export const AVATARS = ['🦌', '⛄', '🎄', '🐧', '🦊', '🍪', '🧦', '⭐', '🔔', '🕯️', '🍫', '🐻‍❄️'];
+export { AVATARS } from '../avatars';
 
 export function Onboarding() {
   const me = useMe();
   const { setMe } = useAuth();
+  const toast = useToast();
   // Suggest the name Google gave us at sign-in (kept in this tab only until
   // the person confirms it here).
   const [name, setName] = useState(() => me.display_name || sessionStorage.getItem(SUGGESTED_NAME_KEY) || '');
+  const [country, setCountry] = useState(() => me.country ?? guessCountry());
   const [department, setDepartment] = useState(me.department ?? '');
-  const [emoji, setEmoji] = useState<string | null>(me.avatar_emoji);
-  const [shareUsage, setShareUsage] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [avatar, setAvatar] = useState<AvatarChoice>({
+    emoji: me.avatar_emoji ?? null, bg: me.avatar_bg ?? null, sticker: me.avatar_sticker ?? null,
+  });
+  const [shareUsage, setShareUsage] = useState(!me.analytics_opt_out);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => track('onboarding_viewed'), []);
 
-  async function submit(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return setError('Choose the name colleagues will see.');
-    setBusy(true);
-    setError(null);
-    try {
-      const updated = await rpc<Me>('onboarding_complete', {
-        p_display_name: name.trim(),
-        p_department: department.trim() || null,
-        p_avatar_emoji: emoji,
-        p_analytics_opt_out: !shareUsage,
-      });
-      sessionStorage.removeItem(SUGGESTED_NAME_KEY);
-      setMe(updated);
-      navigate(returnTo.take() ?? '/', { replace: true });
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
+    const profile = {
+      display_name: name.trim(),
+      department: department.trim() || null,
+      country: tidyCountry(country) || null,
+      avatar_emoji: avatar.emoji,
+      avatar_bg: avatar.bg,
+      avatar_sticker: avatar.sticker,
+      analytics_opt_out: !shareUsage,
+    };
+    const save = rpcNow<Me>('onboarding_complete', {
+      p_display_name: profile.display_name,
+      p_department: profile.department,
+      p_avatar_emoji: profile.avatar_emoji,
+      p_analytics_opt_out: profile.analytics_opt_out,
+      p_country: profile.country,
+      p_avatar_bg: profile.avatar_bg,
+      p_avatar_sticker: profile.avatar_sticker,
+    });
+    // Someone turning analytics off: nothing else is sent until that's saved.
+    if (!shareUsage) holdRequestsUntil(save);
+
+    // Go straight in; the save finishes in the background.
+    sessionStorage.removeItem(SUGGESTED_NAME_KEY);
+    setMe({ ...me, ...profile, onboarded: true });
+    navigate(returnTo.take() ?? '/', { replace: true });
+    save.then(setMe).catch(() => {
+      // Back to this screen, with what they typed, to try again.
+      setMe({ ...me, ...profile, onboarded: false });
+      toast('We couldn’t save your profile. Please try again.', 'error');
+    });
   }
 
   return (
     <div className="narrow onboarding">
-      <p className="eyebrow">Welcome to {config.appName}</p>
-      <h1 className="display-sm">Let’s get you set up</h1>
-      <form className="card" onSubmit={submit}>
-        <Field id="name" label="Your name" hint="This is what colleagues in your groups will see." error={error}>
-          <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name" autoFocus required />
+      <p className="eyebrow">Welcome{config.orgName ? `, ${config.orgPeople}` : ''} 👋</p>
+      <h1 className="display-sm">Set up your profile</h1>
+      <p className="lede">Takes ten seconds. This is how colleagues will see you in Secret Santa.</p>
+      <form className="card form-stack" onSubmit={submit}>
+        <Field id="name" label="Your name" error={error}>
+          <input id="name" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} maxLength={60} autoComplete="name" required />
         </Field>
-        <Field id="dept" label="Team or department (optional)" hint="Used for the company dashboard, e.g. “Sales” or “Engineering”.">
-          <input id="dept" value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={60} autoComplete="organization-title" />
-        </Field>
-        <fieldset className="field">
-          <legend>Pick an avatar (optional)</legend>
-          <div className="emoji-grid">
-            <button type="button" className={`emoji-choice${emoji === null ? ' selected' : ''}`} onClick={() => setEmoji(null)} aria-pressed={emoji === null} aria-label="Use my initial">
-              <Avatar name={name || '?'} size="sm" />
-            </button>
-            {AVATARS.map((a) => (
-              <button key={a} type="button" className={`emoji-choice${emoji === a ? ' selected' : ''}`} onClick={() => setEmoji(a)} aria-pressed={emoji === a}>
-                {a}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="privacy-box">
-          <h2>Your privacy, in plain words</h2>
-          <ul className="checklist">
-            <li>Google confirmed your work account, then we stored only a scrambled fingerprint of your email.</li>
-            <li>Only the person who draws you sees your wishlist. Pairings stay secret until your group finishes.</li>
-            <li>You can download or delete all your data from <em>Devices &amp; privacy</em> at any time.</li>
-          </ul>
-          <label className="check">
-            <input type="checkbox" checked={shareUsage} onChange={(e) => setShareUsage(e.target.checked)} />
-            <span>
-              <strong>Help improve the app.</strong> Share anonymous usage events, like “joined a group” or “opened the
-              dashboard”, under a random ID. Never your name, wishlist or pairings. You can change this any time.
-            </span>
-          </label>
+        <div className="form-row">
+          <Field id="country" label="Country" hint="Where you’re based. Groups can be found by country.">
+            <input id="country" value={country} onChange={(e) => setCountry(e.target.value)} onBlur={() => setCountry(tidyCountry(country))}
+              maxLength={60} autoComplete="country-name" placeholder="e.g. Belgium" />
+          </Field>
+          <Field id="dept" label="Team (optional)" hint="e.g. Sales, R&D, Marketing">
+            <input id="dept" value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={60} />
+          </Field>
         </div>
-        <Button type="submit" block loading={busy}>Let’s go</Button>
-        <p className="fine center"><Link to="/privacy">Full privacy notice</Link></p>
+
+        <div className="field">
+          <span className="field-label">Your avatar</span>
+          <AvatarPicker name={name} value={avatar} onChange={setAvatar} />
+        </div>
+
+        <label className="check small">
+          <input type="checkbox" checked={shareUsage} onChange={(e) => setShareUsage(e.target.checked)} />
+          <span>
+            Share anonymous usage counts (like “joined a group”) to help improve the app. Never your name, wishlist or
+            matches. You can change this any time.
+          </span>
+        </label>
+        <Button type="submit" block className="btn-lg">Let’s go</Button>
+        <p className="fine center">
+          Only your Secret Santa sees your wishlist. <Link to="/privacy">Privacy notice</Link>
+        </p>
       </form>
     </div>
   );

@@ -95,6 +95,7 @@ In the repo on github.com: **Settings → Secrets and variables → Actions**.
 | `SUPABASE_PROJECT_REF` | The project ref (step 1), e.g. `abcdefghijk` |
 | optional `VITE_DEFAULT_CURRENCY` | e.g. `EUR`, `USD`, `GBP` (default `GBP`) |
 | optional `VITE_PRIVACY_CONTACT` | Who to ask about privacy, e.g. your name |
+| optional `VITE_ORG_NAME` / `VITE_ORG_PEOPLE` | Only if the welcome text should not say “Odoo” / “Odooers” (taken from the email domain) |
 
 **Secrets** tab → **New repository secret**. These are private, and GitHub never shows them again:
 

@@ -54,3 +54,26 @@ export function budget(min: number | null, max: number | null, currency: string)
 }
 
 export const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** A starting guess for someone's country from their browser's region (e.g. en-IN -> India). */
+export function guessCountry(): string {
+  try {
+    const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
+    for (const l of langs) {
+      const region = new Intl.Locale(l).maximize().region;
+      if (region && /^[A-Z]{2}$/.test(region)) {
+        return new Intl.DisplayNames(['en'], { type: 'region' }).of(region) ?? '';
+      }
+    }
+  } catch {
+    /* older browsers: no guess */
+  }
+  return '';
+}
+
+/** "  belgium " -> "Belgium"; leaves deliberate capitals ("USA", "Hong Kong") alone. */
+export function tidyCountry(s: string): string {
+  const t = s.trim().replace(/\s+/g, ' ');
+  if (t !== t.toLowerCase()) return t;
+  return t.replace(/(^|[\s-])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase());
+}

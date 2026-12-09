@@ -69,3 +69,14 @@ export function claimGoogleResult(): GoogleResult | null {
 
 /** Whether a Google response is waiting (for showing a spinner). */
 export const hasGoogleResult = () => pending !== null;
+
+let warmed = false;
+/**
+ * Wake the sign-in function (and its cache of Google's keys) while the person
+ * is still choosing their account, so the check is quick when they return.
+ */
+export function warmUpSignIn(call: () => Promise<unknown>) {
+  if (warmed) return;
+  warmed = true;
+  call().catch(() => undefined);
+}

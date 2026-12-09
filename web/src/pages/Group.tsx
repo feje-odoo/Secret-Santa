@@ -4,21 +4,22 @@ import { track } from '../analytics';
 import { celebrate } from '../components/confetti';
 import { InvitePanel } from '../components/InvitePanel';
 import { Reveal } from '../components/Reveal';
-import { budget, countdown, daysUntil, formatDate } from '../format';
+import { pageCache } from '../cache';
+import { budget, countdown, daysUntil, formatDate, relativeTime, todayIso } from '../format';
 import { Link, navigate } from '../router';
 import {
-  Avatar, Button, Dialog, LoadError, Notice, Ribbon, Spinner, StatusPill, errorText, useLoad, useToast,
+  Avatar, Button, Dialog, LoadError, Notice, PersonAvatar, Ribbon, Spinner, StatusPill, errorText, useLoad, useToast,
 } from '../ui';
 
 export function GroupPage({ id }: { id: string }) {
-  const { data, error, loading, reload, setData } = useLoad(() => rpc<GroupDetail>('group_get', { p_group: id }), [id]);
+  const { data, error, loading, reload, setData } = useLoad(() => rpc<GroupDetail>('group_get', { p_group: id }), [id], `group:${id}`);
 
   if (loading && !data) return <Spinner />;
   if (error && !data) {
     return (
       <div className="narrow">
         <LoadError error={error} retry={reload} />
-        <Link to="/">Back to my groups</Link>
+        <Link to="/groups">Back to my groups</Link>
       </div>
     );
   }
@@ -37,12 +38,13 @@ function GroupView({ d, reload }: { d: GroupDetail; reload: () => Promise<void>;
         <span className="group-hero-emoji" aria-hidden>{g.emoji}</span>
         <div className="group-hero-text">
           <p className="eyebrow">
-            <Link to="/">My groups</Link> <span aria-hidden>/</span> {g.department ?? 'Secret Santa'}
+            <Link to="/groups">My groups</Link> <span aria-hidden>/</span> {g.department ?? 'Secret Santa'}
           </p>
           <h1>{g.name}</h1>
           <div className="group-hero-meta">
             <StatusPill status={g.status} needsRedraw={g.needs_redraw} exchangeDate={g.exchange_date} />
             {isOrganiser ? <span className="pill pill-ghost">You organise this</span> : null}
+            {g.country ? <span className="pill pill-ghost">📍 {g.country}</span> : null}
           </div>
           {g.description ? <p className="lede">{g.description}</p> : null}
         </div>
@@ -53,10 +55,12 @@ function GroupView({ d, reload }: { d: GroupDetail; reload: () => Promise<void>;
         <div><dt>Budget</dt><dd>{budget(g.budget_min, g.budget_max, g.currency)}</dd></div>
         <div><dt>People</dt><dd>{d.members.length}{g.max_participants ? ` / ${g.max_participants}` : ''}</dd></div>
         {g.status === 'open' ? (
-          <div><dt>Draw</dt><dd>{g.draw_date ? `${formatDate(g.draw_date)} (automatic)` : 'When the organiser is ready'}</dd></div>
+          <div><dt>Names drawn</dt><dd>{g.draw_date ? `${formatDate(g.draw_date)} (automatic)` : 'When the organiser is ready'}</dd></div>
         ) : null}
         {g.signup_deadline && g.status === 'open' ? <div><dt>Sign up by</dt><dd>{formatDate(g.signup_deadline)}</dd></div> : null}
       </dl>
+
+      {g.status !== 'cancelled' ? <DrawSteps d={d} /> : null}
 
       {g.status === 'cancelled' ? <Notice kind="info">This group was cancelled.</Notice> : null}
       {g.needs_redraw ? (
@@ -68,13 +72,18 @@ function GroupView({ d, reload }: { d: GroupDetail; reload: () => Promise<void>;
 
       <div className="group-layout">
         <div className="group-main">
-          {g.status === 'open' ? <OpenStage d={d} participants={participants} reload={reload} /> : null}
+          {isOrganiser && g.status === 'open' ? <RequestsCard d={d} reload={reload} /> : null}
+          {g.status === 'open' && isOrganiser ? <DrawPlanner d={d} participants={participants} reload={reload} /> : null}
+          {g.status === 'open' && !isOrganiser ? <WhatNext d={d} participants={participants} /> : null}
+          {g.needs_redraw && isOrganiser ? <RedrawCard d={d} participants={participants} reload={reload} /> : null}
+          {g.status === 'open' ? <InviteCard d={d} reload={reload} /> : null}
           {g.status === 'drawn' && !g.needs_redraw ? <DrawnStage d={d} reload={reload} /> : null}
           {g.status === 'completed' ? <CompletedStage d={d} reload={reload} /> : null}
           {(g.status === 'drawn' || g.status === 'completed') && d.progress.participants > 0 ? (
             <section className="card">
               <h2>Group progress</h2>
               <p className="muted">Counts only. Nobody can see who has done what.</p>
+              <Ribbon label="Matches unwrapped" value={d.progress.revealed ?? 0} max={d.progress.participants} />
               <Ribbon label="Gifts bought" value={d.progress.purchased} max={d.progress.participants} />
               <Ribbon label="Gifts handed over" value={d.progress.given} max={d.progress.participants} />
               <Ribbon label="Gifts received" value={d.progress.received} max={d.progress.participants} />
@@ -95,31 +104,246 @@ function GroupView({ d, reload }: { d: GroupDetail; reload: () => Promise<void>;
 // Stages
 // ---------------------------------------------------------------------------
 
-function OpenStage({ d, participants, reload }: { d: GroupDetail; participants: number; reload: () => Promise<void> }) {
+/** Where the group is: gather people, draw names, unwrap and buy, exchange. */
+function DrawSteps({ d }: { d: GroupDetail }) {
   const g = d.group;
-  const needed = Math.max(0, 3 - participants);
+  const exchangeDay = daysUntil(g.exchange_date) <= 0;
+  const current = g.status === 'open' ? 0 : g.status === 'completed' ? 4 : exchangeDay ? 3 : 2;
+  const steps = [
+    ['Gather people', g.status === 'open' ? `${d.readiness?.participants ?? d.members.length} taking part` : 'Done'],
+    ['Draw names', g.status === 'open' ? (g.draw_date ? formatDate(g.draw_date) : 'Organiser decides') : 'Done'],
+    ['Unwrap & shop', g.status === 'drawn' && !exchangeDay ? `${d.progress.given} of ${d.progress.participants} given` : current > 2 ? 'Done' : 'After the draw'],
+    ['Swap & reveal', g.status === 'completed' ? 'Done 🎉' : formatDate(g.exchange_date)],
+  ];
   return (
-    <section className="card card-hero-stage">
+    <ol className="draw-steps" aria-label="How this group works">
+      {steps.map(([title, sub], i) => (
+        <li key={title} className={i < current ? 'done' : i === current ? 'current' : undefined} aria-current={i === current ? 'step' : undefined}>
+          <span className="draw-step-dot" aria-hidden>{i < current ? '✓' : i + 1}</span>
+          <span className="draw-step-text"><strong>{title}</strong><span>{sub}</span></span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Organisers: who wants to join, with accept and decline. */
+function RequestsCard({ d, reload }: { d: GroupDetail; reload: () => Promise<void> }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  const reqs = d.organiser?.requests ?? [];
+  if (!reqs.length) return null;
+
+  async function decide(id: string, name: string, approve: boolean) {
+    setBusy(id);
+    try {
+      await rpc('group_decide_request', { p_group: d.group.id, p_user: id, p_approve: approve });
+      toast(approve ? `${name} is in!` : `Request from ${name} declined`, approve ? 'success' : 'info');
+      pageCache.drop('groups_mine');
+      await reload();
+    } catch (e) {
+      toast(errorText(e), 'error');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section className="card requests-card" aria-labelledby="requests-title">
+      <h2 id="requests-title">Asking to join <span className="count">{reqs.length}</span></h2>
+      <p className="muted small">They found your group on the company page. Accept to add them; they’ll get an update either way.</p>
+      <ul className="members">
+        {reqs.map((r) => (
+          <li key={r.id}>
+            <PersonAvatar p={r} size="sm" />
+            <span className="member-name">
+              {r.display_name}
+              <span className="member-tags"><span className="mini">
+                {[r.department, r.country, `asked ${relativeTime(r.requested_at)}`].filter(Boolean).join(' · ')}
+              </span></span>
+            </span>
+            <span className="request-actions">
+              <Button small loading={busy === r.id} onClick={() => decide(r.id, r.display_name, true)}>Accept</Button>
+              <Button small variant="ghost" disabled={busy === r.id} onClick={() => decide(r.id, r.display_name, false)}>Decline</Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Organisers, before the draw: a checklist, then draw now or pick a date. */
+function DrawPlanner({ d, participants, reload }: { d: GroupDetail; participants: number; reload: () => Promise<void> }) {
+  const toast = useToast();
+  const g = d.group;
+  const [confirm, setConfirm] = useState(false);
+  const [exOpen, setExOpen] = useState(false);
+  const [date, setDate] = useState(g.draw_date ?? '');
+  const [saving, setSaving] = useState(false);
+  const enough = participants >= 3;
+  const wish = d.readiness?.with_wishlist ?? 0;
+  const exclusions = d.organiser?.exclusions.length ?? 0;
+  const latest = g.exchange_date;
+  const earliest = g.signup_deadline && g.signup_deadline > todayIso() ? g.signup_deadline : todayIso();
+
+  async function saveDate(value: string | null) {
+    setSaving(true);
+    try {
+      await rpc('group_set_draw_date', { p_group: g.id, p_draw_date: value });
+      toast(value ? `Names will be drawn automatically on ${formatDate(value)}` : 'Automatic draw turned off', 'success');
+      if (!value) setDate('');
+      await reload();
+    } catch (e) {
+      toast(errorText(e), 'error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="card card-hero-stage planner" aria-labelledby="planner-title">
       <div className="stage-head">
-        <span className="stage-icon" aria-hidden>📮</span>
+        <span className="stage-icon" aria-hidden>🎲</span>
         <div>
-          <h2>{needed > 0 ? `Invite ${needed} more ${needed === 1 ? 'person' : 'people'} to draw names` : 'Everyone’s gathering'}</h2>
+          <h2 id="planner-title">{enough ? 'Ready when you are' : `Invite ${3 - participants} more ${3 - participants === 1 ? 'person' : 'people'} to draw names`}</h2>
+          <p className="muted">You decide when names are drawn: now, or automatically on a date. After the draw nobody new can join.</p>
+        </div>
+      </div>
+
+      <ul className="readiness">
+        <li className={enough ? 'ok' : 'todo'}>
+          <span aria-hidden>{enough ? '✓' : '○'}</span>
+          <span><strong>{participants} taking part</strong> · a draw needs at least 3</span>
+        </li>
+        <li className={participants > 0 && wish >= participants ? 'ok' : 'todo'}>
+          <span aria-hidden>{participants > 0 && wish >= participants ? '✓' : '○'}</span>
+          <span><strong>{wish} of {participants} added a wishlist</strong> · optional, but it helps their Santa</span>
+        </li>
+        <li className={exclusions ? 'ok' : 'todo'}>
+          <span aria-hidden>{exclusions ? '✓' : '○'}</span>
+          <span>
+            <strong>{exclusions ? `${exclusions} exclusion${exclusions === 1 ? '' : 's'}` : 'No exclusions'}</strong> · optional, e.g. couples{' '}
+            <button className="link" onClick={() => setExOpen(true)}>{exclusions ? 'Edit' : 'Add'}</button>
+          </span>
+        </li>
+      </ul>
+
+      <div className="planner-actions">
+        <div className="planner-now">
+          <Button variant="gold" className="btn-lg" disabled={!enough} onClick={() => setConfirm(true)}>Draw names now</Button>
+        </div>
+        <div className="planner-or" aria-hidden>or</div>
+        <div className="planner-date">
+          <label htmlFor="draw-date" className="field-label">Draw automatically on</label>
+          <div className="row">
+            <input id="draw-date" type="date" min={earliest} max={latest} value={date} onChange={(e) => setDate(e.target.value)} />
+            <Button small variant="secondary" loading={saving} disabled={!date || date === g.draw_date} onClick={() => saveDate(date)}>Save</Button>
+          </div>
+          {g.draw_date ? (
+            <p className="fine">Set for {formatDate(g.draw_date)}. <button className="link" disabled={saving} onClick={() => saveDate(null)}>Turn off</button></p>
+          ) : <p className="fine">Everyone gets an update when it happens.</p>}
+        </div>
+      </div>
+
+      <DrawDialog open={confirm} onClose={() => setConfirm(false)} d={d} participants={participants} reload={reload} />
+      <ExclusionsDialog open={exOpen} onClose={() => setExOpen(false)} d={d} reload={reload} />
+    </section>
+  );
+}
+
+/** Members, before the draw: what happens next and who decides. */
+function WhatNext({ d, participants }: { d: GroupDetail; participants: number }) {
+  const g = d.group;
+  const organisers = d.members.filter((m) => m.role === 'organiser').map((m) => m.display_name.split(' ')[0]);
+  const who = organisers.length ? organisers.join(' & ') : 'The organiser';
+  return (
+    <section className="card card-hero-stage" aria-labelledby="next-title">
+      <div className="stage-head">
+        <span className="stage-icon" aria-hidden>⏳</span>
+        <div>
+          <h2 id="next-title">{g.draw_date ? `Names are drawn on ${formatDate(g.draw_date)}` : 'Waiting for the draw'}</h2>
           <p className="muted">
-            {needed > 0
-              ? 'A draw needs at least three people.'
-              : g.draw_date
-                ? `Names will be drawn automatically on ${formatDate(g.draw_date)}.`
-                : d.me.role === 'organiser'
-                  ? 'When everyone’s in, run the draw from the organiser tools.'
-                  : 'The organiser will run the draw once everyone has joined.'}
+            {g.draw_date
+              ? `It happens automatically. ${participants} ${participants === 1 ? 'person is' : 'people are'} taking part so far.`
+              : `${who} will draw names once everyone’s in. ${participants} ${participants === 1 ? 'person is' : 'people are'} taking part so far.`}
           </p>
         </div>
       </div>
-      <InvitePanel groupId={g.id} groupName={g.name} token={g.invite_token} onInvited={reload} />
-      <p className="fine">
-        Make sure your <Link to="/profile">wishlist</Link> is up to date: your Secret Santa will see it after the draw.
-      </p>
+      <ol className="next-list">
+        <li><strong>Add your wishlist</strong> so your Secret Santa knows what you’d love. <Link to="/profile">Update wishlist</Link></li>
+        <li><strong>Wait for the draw.</strong> You’ll get an update here and in <Link to="/notifications">Updates</Link>.</li>
+        <li><strong>Unwrap your match</strong> and see their wishlist. Only you can see who you got.</li>
+      </ol>
+      {!d.me.participating ? <Notice kind="info">You’re not in the draw for this group.</Notice> : null}
     </section>
+  );
+}
+
+function InviteCard({ d, reload }: { d: GroupDetail; reload: () => Promise<void> }) {
+  const g = d.group;
+  return (
+    <section className="card">
+      <h2>Invite people</h2>
+      <p className="muted small">
+        Share the link with your team.{g.open_to_all ? ' Anyone can also join from the company page.' : ' Others can ask to join from the company page.'}
+      </p>
+      <InvitePanel groupId={g.id} groupName={g.name} token={g.invite_token} onInvited={reload} />
+    </section>
+  );
+}
+
+function RedrawCard({ d, participants, reload }: { d: GroupDetail; participants: number; reload: () => Promise<void> }) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <section className="card card-hero-stage">
+      <div className="stage-head">
+        <span className="stage-icon" aria-hidden>🔁</span>
+        <div>
+          <h2>Re-run the draw</h2>
+          <p className="muted">Someone left after the draw. Everyone gets a new match and gift progress starts again.</p>
+        </div>
+      </div>
+      <Button variant="gold" disabled={participants < 3} onClick={() => setConfirm(true)}>Re-run the draw</Button>
+      {participants < 3 ? <p className="fine">You need at least 3 people taking part (now {participants}).</p> : null}
+      <DrawDialog open={confirm} onClose={() => setConfirm(false)} d={d} participants={participants} reload={reload} />
+    </section>
+  );
+}
+
+function DrawDialog({ open, onClose, d, participants, reload }: { open: boolean; onClose: () => void; d: GroupDetail; participants: number; reload: () => Promise<void> }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const redo = d.group.needs_redraw;
+  const pending = d.organiser?.requests.length ?? 0;
+
+  async function draw() {
+    setBusy(true);
+    try {
+      await rpc('group_draw', { p_group: d.group.id });
+      toast(redo ? 'Draw re-run. Everyone has been told.' : 'Names drawn! Everyone has been told.', 'success');
+      onClose();
+      pageCache.drop('groups_mine');
+      await reload();
+    } catch (e) {
+      toast(errorText(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onClose={onClose} title={redo ? 'Re-run the draw?' : `Draw names for ${participants} people?`}>
+      <ul className="checklist small">
+        <li>Everyone is matched at random and privately. Not even you can see who has whom.</li>
+        <li>{redo ? 'Everyone gets a new match, and gift progress starts again.' : 'The group then closes: nobody new can join, and nobody can leave without a re-draw.'}</li>
+        {pending ? <li>{pending} pending {pending === 1 ? 'request' : 'requests'} to join will be closed.</li> : null}
+      </ul>
+      <div className="row">
+        <Button variant="gold" loading={busy} onClick={draw}>{redo ? 'Re-run the draw' : 'Draw names'}</Button>
+        <Button variant="ghost" onClick={onClose} disabled={busy}>Not yet</Button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -156,6 +380,8 @@ function DrawnStage({ d, reload }: { d: GroupDetail; reload: () => Promise<void>
               <Reveal
                 name={a.receiver.display_name}
                 emoji={a.receiver.avatar_emoji}
+                bg={a.receiver.avatar_bg}
+                sticker={a.receiver.avatar_sticker}
                 onRevealed={() => rpc('gift_mark', { p_group: g.id, p_what: 'revealed', p_value: true }).catch(() => undefined)}
                 onContinue={() => { setRevealing(false); reload(); }}
               />
@@ -163,11 +389,13 @@ function DrawnStage({ d, reload }: { d: GroupDetail; reload: () => Promise<void>
           ) : (
             <>
               <div className="assignment-head">
-                <Avatar name={a.receiver.display_name} emoji={a.receiver.avatar_emoji} size="lg" />
+                <PersonAvatar p={a.receiver} size="lg" />
                 <div>
                   <p className="eyebrow">You’re gifting</p>
                   <h2 className="assignment-name">{a.receiver.display_name}</h2>
-                  {a.receiver.department ? <p className="muted">{a.receiver.department}</p> : null}
+                  {a.receiver.department || a.receiver.country ? (
+                    <p className="muted">{[a.receiver.department, a.receiver.country].filter(Boolean).join(' · ')}</p>
+                  ) : null}
                 </div>
               </div>
               <WishlistView p={a.receiver.preferences} name={a.receiver.display_name} />
@@ -263,9 +491,9 @@ function PairingsList({ reveal }: { reveal: NonNullable<GroupDetail['reveal']> }
       <ol className="reveal-list">
         {reveal.map((r, i) => (
           <li key={i} style={{ animationDelay: `${i * 90}ms` }}>
-            <span className="reveal-person"><Avatar name={r.giver} emoji={r.giver_emoji} size="sm" /> {r.giver}</span>
+            <span className="reveal-person"><Avatar name={r.giver} emoji={r.giver_emoji} bg={r.giver_bg} sticker={r.giver_sticker} size="sm" /> {r.giver}</span>
             <span className="reveal-arrow" aria-label="gifts">→</span>
-            <span className="reveal-person"><Avatar name={r.receiver} emoji={r.receiver_emoji} size="sm" /> {r.receiver}</span>
+            <span className="reveal-person"><Avatar name={r.receiver} emoji={r.receiver_emoji} bg={r.receiver_bg} sticker={r.receiver_sticker} size="sm" /> {r.receiver}</span>
           </li>
         ))}
       </ol>
@@ -352,11 +580,12 @@ function MembersCard({ d, reload }: { d: GroupDetail; reload: () => Promise<void
       <ul className="members">
         {d.members.map((m) => (
           <li key={m.id}>
-            <Avatar name={m.display_name} emoji={m.avatar_emoji} size="sm" />
+            <PersonAvatar p={m} size="sm" />
             <span className="member-name">
               {m.display_name}{m.is_me ? ' (you)' : ''}
               <span className="member-tags">
                 {m.role === 'organiser' ? <span className="mini">organiser</span> : null}
+                {m.country ? <span className="mini">{m.country}</span> : null}
                 {!m.participating ? <span className="mini">not in draw</span> : null}
               </span>
             </span>
@@ -391,8 +620,6 @@ function OrganiserCard({ d, reload }: { d: GroupDetail; reload: () => Promise<vo
   const toast = useToast();
   const g = d.group;
   const [busy, setBusy] = useState<string | null>(null);
-  const [exOpen, setExOpen] = useState(false);
-  const participants = d.members.filter((m) => m.participating).length;
   const canClose = g.status === 'drawn' && daysUntil(g.exchange_date) <= 0;
 
   async function act(key: string, fnName: string, args: Record<string, unknown>, ok?: (r: any) => string) { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -408,38 +635,11 @@ function OrganiserCard({ d, reload }: { d: GroupDetail; reload: () => Promise<vo
     }
   }
 
-  async function draw() {
-    const redo = g.needs_redraw;
-    if (!window.confirm(redo
-      ? 'Re-run the draw? Everyone gets a new match and gift progress resets.'
-      : `Draw names for ${participants} people now? Membership locks after the draw.`)) return;
-    await act('draw', 'group_draw', {}, () => (redo ? 'Draw re-run. Everyone has been notified.' : 'Names drawn! Everyone has been notified.'));
-  }
-
   return (
     <section className="card organiser">
       <h2>Organiser tools</h2>
-      {g.status === 'open' || g.needs_redraw ? (
-        <div className="org-block">
-          <Button block variant="gold" onClick={draw} loading={busy === 'draw'} disabled={participants < 3}>
-            {g.needs_redraw ? '🔁 Re-run the draw' : '🎲 Draw names now'}
-          </Button>
-          <p className="fine">
-            {participants < 3
-              ? `You need at least 3 people taking part (now ${participants}).`
-              : 'Random and private: nobody (including you) can see the pairings.'}
-          </p>
-        </div>
-      ) : null}
-
       {g.status === 'open' ? (
         <>
-          <div className="org-block">
-            <Button block variant="secondary" small onClick={() => setExOpen(true)}>
-              Exclusions{d.organiser?.exclusions.length ? ` (${d.organiser.exclusions.length})` : ''}
-            </Button>
-            <p className="fine">Stop certain people drawing each other: couples, managers, last year’s pairs.</p>
-          </div>
           <label className="check small">
             <input type="checkbox" checked={d.me.participating} disabled={busy === 'participate'} onChange={(e) => act('participate', 'group_set_participating', { p_participating: e.target.checked })} />
             <span>I’m taking part in the draw</span>
@@ -482,8 +682,6 @@ function OrganiserCard({ d, reload }: { d: GroupDetail; reload: () => Promise<vo
       <button className="link danger small" onClick={() => window.confirm('Cancel this group for everyone? This cannot be undone.') && act('cancel', 'group_cancel', {}, () => 'Group cancelled')}>
         Cancel group
       </button>
-
-      <ExclusionsDialog open={exOpen} onClose={() => setExOpen(false)} d={d} reload={reload} />
     </section>
   );
 }
@@ -564,7 +762,8 @@ function LeaveCard({ d }: { d: GroupDetail }) {
     try {
       await rpc('group_leave', { p_group: d.group.id });
       toast('You left the group', 'success');
-      navigate('/');
+      pageCache.drop('groups_mine');
+      navigate('/groups');
     } catch (e) {
       toast(errorText(e), 'error');
     }
@@ -572,7 +771,7 @@ function LeaveCard({ d }: { d: GroupDetail }) {
   return (
     <p className="leave">
       <button className="link danger small" onClick={leave}>Leave group</button>
-      <span className="fine"> · possible until the draw on {d.group.draw_date ? formatDate(d.group.draw_date) : 'the organiser’s say-so'}</span>
+      <span className="fine"> · possible until names are drawn{d.group.draw_date ? ` on ${formatDate(d.group.draw_date)}` : ''}</span>
     </p>
   );
 }

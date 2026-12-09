@@ -43,19 +43,21 @@ Server events are recorded inside the database function that performed the actio
 | --- | --- | --- | --- |
 | `sign_in_completed` | server | `is_new`, `method` (google/code) | Sign-in verified |
 | `session_started` | server | `device_type` (mobile/tablet/desktop) | App opened (≤ once per 30 min per device) |
-| `onboarding_completed` | server | `has_department` | Name/consent screen finished |
-| `group_created` | server | `has_department`, `has_budget`, `has_draw_date`, `open_to_all`, `reveal_mode`, `days_to_exchange` | Group created |
+| `onboarding_completed` | server | `has_department`, `has_country`, `avatar_styled` | Profile screen finished |
+| `group_created` | server | `has_department`, `has_country`, `has_budget`, `has_draw_date`, `open_to_all`, `reveal_mode`, `days_to_exchange` | Group created |
 | `invite_sent` | server / client | `channel` (email/link), `count` or `method` (copy/share) | Invites emailed, or link copied/shared |
 | `invite_accepted` | server | `channel` (link/email/open) | Someone joins from an invite |
-| `group_joined` | server | `via` (link/email/open) | Someone joins a group |
+| `group_joined` | server | `via` (link/email/open/request) | Someone joins a group |
+| `join_requested` | server | — | Someone asks to join a group from the company page |
+| `join_request_decided` | server | `approved` | An organiser accepts or declines a request |
 | `draw_completed` | server | `size`, `method`, `redraw`, `exclusions`, `trigger` (manual/schedule) | Draw succeeds |
 | `reveal_viewed` | server | — | First unwrap of your match |
 | `gift_marked_purchased` | server | `implied` (if skipped straight to given) | Marked bought |
 | `gift_marked_given` / `gift_marked_received` | server | — | Marked given / received |
 | `group_completed` | server | `size` | Exchange closed (manually or auto) |
 | `feedback_submitted` | server | `rating` | Pulse answered |
-| `dashboard_viewed` | server | `in_a_group` | Dashboard opened |
-| `dashboard_filtered` | client | `filter`, `value` (search text never sent) | Dashboard filter used |
+| `dashboard_viewed` | server | `in_a_group` | Company page opened (home after sign-in) |
+| `dashboard_filtered` | client | `filter` (search/stage/country/department), `value` (search text and country names never sent) | Company page filter used |
 | `onboarding_viewed`, `privacy_viewed`, `pulse_dismissed` | client | — | Screen viewed / pulse skipped |
 | `profile_preferences_saved` | client | `has_wishlist`, `remote` | Profile saved |
 

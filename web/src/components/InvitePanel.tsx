@@ -62,7 +62,6 @@ export function InvitePanel({ groupId, groupName, token, onInvited }: { groupId:
 
   return (
     <div className="invite-panel">
-      <h3>Invite people</h3>
       {url ? (
         <div className="invite-link">
           <input readOnly value={url} aria-label="Invite link" onFocus={(e) => e.target.select()} />

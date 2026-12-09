@@ -3,7 +3,8 @@ import {
   type ButtonHTMLAttributes, type ReactNode,
 } from 'react';
 import { ApiError } from './api';
-import type { GroupStatus } from './api';
+import type { GroupStatus, Person } from './api';
+import { pageCache } from './cache';
 
 // ---------------------------------------------------------------------------
 // Buttons, fields, cards
@@ -70,16 +71,26 @@ export function Empty({ icon, title, children }: { icon: string; title: string; 
   );
 }
 
-export function Avatar({ name, emoji, size = 'md' }: { name: string; emoji?: string | null; size?: 'sm' | 'md' | 'lg' }) {
+type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+
+export function Avatar({ name, emoji, bg, sticker, size = 'md' }: {
+  name: string; emoji?: string | null; bg?: string | null; sticker?: string | null; size?: AvatarSize;
+}) {
   const initial = (name || '?').trim().charAt(0).toUpperCase();
-  // Stable hue from the name so avatars are distinguishable.
+  // Stable hue from the name so avatars without a background still differ.
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   return (
-    <span className={`avatar avatar-${size}`} style={{ ['--hue' as string]: h }} aria-hidden>
-      {emoji || initial}
+    <span className={`avatar avatar-${size}${bg ? ` avatar-bg-${bg}` : ''}`} style={{ ['--hue' as string]: h }} aria-hidden>
+      <span className="avatar-face">{emoji || initial}</span>
+      {sticker ? <span className="avatar-sticker">{sticker}</span> : null}
     </span>
   );
+}
+
+/** A person's avatar, from the fields the server returns for them. */
+export function PersonAvatar({ p, size }: { p: Pick<Person, 'display_name' | 'avatar_emoji'> & Partial<Person>; size?: AvatarSize }) {
+  return <Avatar name={p.display_name} emoji={p.avatar_emoji} bg={p.avatar_bg} sticker={p.avatar_sticker} size={size} />;
 }
 
 const STATUS_LABEL: Record<GroupStatus, string> = {
@@ -186,11 +197,21 @@ export function errorText(e: unknown): string {
 // Data loading hook
 // ---------------------------------------------------------------------------
 
-export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
+/**
+ * Load data for a page. With a cache key, the last result shows at once
+ * (and refreshes in the background), so moving between pages feels instant.
+ */
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = [], cacheKey?: string) {
+  const [data, setDataState] = useState<T | null>(() => (cacheKey ? pageCache.get<T>(cacheKey) ?? null : null));
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const seq = useRef(0);
+  const keyRef = useRef(cacheKey);
+  keyRef.current = cacheKey;
+  const setData = useCallback((d: T) => {
+    if (keyRef.current) pageCache.set(keyRef.current, d);
+    setDataState(d);
+  }, []);
   const reload = useCallback(async () => {
     const n = ++seq.current;
     setLoading(true);

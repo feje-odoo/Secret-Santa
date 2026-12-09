@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth, useMe } from '../auth';
 import { config } from '../config';
 import { Link, navigate, usePath } from '../router';
-import { Avatar } from '../ui';
+import { PersonAvatar } from '../ui';
 
 export function Nav() {
   const me = useMe();
@@ -26,7 +26,11 @@ export function Nav() {
   }, [menu]);
 
   const tab = (to: string, label: string, icon: string, extra?: React.ReactNode) => {
-    const active = to === '/' ? path === '/' || path.startsWith('/g/') || path.startsWith('/groups') : path.startsWith(to);
+    const active = to === '/'
+      ? path === '/' || path === '/dashboard'
+      : to === '/groups'
+        ? path.startsWith('/groups') || path.startsWith('/g/')
+        : path.startsWith(to);
     return (
       <Link to={to} className={`tab${active ? ' tab-active' : ''}`} aria-current={active ? 'page' : undefined}>
         <span className="tab-icon" aria-hidden>{icon}</span>
@@ -45,13 +49,13 @@ export function Nav() {
           <span className="brand-name">{config.appName}</span>
         </Link>
         <nav className="tabs" aria-label="Main">
-          {tab('/', 'My groups', '🎄')}
-          {tab('/dashboard', 'Company', '✨')}
+          {tab('/', 'Company', '✨')}
+          {tab('/groups', 'My groups', '🎄')}
           {tab('/notifications', 'Updates', '🔔', unread > 0 ? <span className="badge" aria-label={`${unread} unread`}>{unread}</span> : null)}
         </nav>
         <div className="menu" ref={menuRef}>
           <button className="menu-button" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-            <Avatar name={me.display_name} emoji={me.avatar_emoji} size="sm" />
+            <PersonAvatar p={me} size="sm" />
             <span className="menu-name">{me.display_name}</span>
           </button>
           {menu ? (

@@ -11,11 +11,23 @@ const env = Object.fromEntries(
 const list = (v: string | undefined) =>
   (v ?? '').split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
 
+// "odoo.com" -> "Odoo". Overridable with VITE_ORG_NAME.
+const orgFromDomain = (d: string | undefined) => {
+  const label = (d ?? '').split('.')[0];
+  return label ? label.charAt(0).toUpperCase() + label.slice(1) : '';
+};
+const allowedDomains = list(env.VITE_ALLOWED_EMAIL_DOMAINS);
+const orgName = env.VITE_ORG_NAME || orgFromDomain(allowedDomains[0]);
+
 export const config = {
   supabaseUrl: (env.VITE_SUPABASE_URL ?? '').replace(/\/+$/, ''),
   anonKey: env.VITE_SUPABASE_ANON_KEY ?? '',
-  allowedDomains: list(env.VITE_ALLOWED_EMAIL_DOMAINS),
+  allowedDomains,
   appName: env.VITE_APP_NAME || 'Secret Santa',
+  // The company, as people say it ("Odoo"), and what its people call
+  // themselves ("Odooers"). Empty orgName means a generic build.
+  orgName,
+  orgPeople: env.VITE_ORG_PEOPLE || (orgName ? `${orgName}ers` : 'colleagues'),
   defaultCurrency: (env.VITE_DEFAULT_CURRENCY || 'GBP').toUpperCase(),
   privacyContact: env.VITE_PRIVACY_CONTACT || 'the app admin',
   // Google sign-in (OAuth client ID is public by design).

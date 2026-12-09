@@ -9,15 +9,15 @@ export function Home() {
   const { data, error, loading, reload } = useLoad(async () => {
     const [groups, prefs] = await Promise.all([rpc<GroupSummary[]>('groups_mine'), rpc<Preferences>('preferences_get')]);
     return { groups, prefs };
-  });
+  }, [], 'groups_mine');
 
   const firstName = me.display_name.split(' ')[0];
   return (
     <div className="page">
       <header className="home-header">
         <div>
-          <p className="eyebrow">Your Secret Santa</p>
-          <h1 className="display-sm">Hi {firstName} {me.avatar_emoji ?? '👋'}</h1>
+          <p className="eyebrow">Hi {firstName} {me.avatar_emoji ?? '👋'}</p>
+          <h1 className="display-sm">My groups</h1>
         </div>
         <Link to="/groups/new" className="btn btn-primary">+ Start a group</Link>
       </header>
@@ -40,10 +40,10 @@ export function Home() {
 
           {data.groups.length === 0 ? (
             <Empty icon="🎄" title="You’re not in a group yet">
-              <p>Start one for your team, or open an invite link a colleague sent you.</p>
+              <p>Start one for your team in under a minute, or find a group to join.</p>
               <div className="row-center">
                 <Link to="/groups/new" className="btn btn-primary">Start a group</Link>
-                <Link to="/dashboard" className="btn btn-secondary">See what’s happening</Link>
+                <Link to="/" className="btn btn-secondary">Find a group to join</Link>
               </div>
             </Empty>
           ) : (
@@ -59,10 +59,13 @@ export function Home() {
 
 function GroupTag({ g, i }: { g: GroupSummary; i: number }) {
   let action: { text: string; hot?: boolean } | null = null;
-  if (g.status === 'drawn' && g.needs_redraw && g.role === 'organiser') action = { text: 'Re-run the draw', hot: true };
+  const requests = g.pending_requests ?? 0;
+  if (g.status === 'open' && requests > 0) action = { text: `${requests} ${requests === 1 ? 'person wants' : 'people want'} to join`, hot: true };
+  else if (g.status === 'drawn' && g.needs_redraw && g.role === 'organiser') action = { text: 'Re-run the draw', hot: true };
   else if (g.status === 'drawn' && g.has_assignment && !g.revealed) action = { text: 'Unwrap your match', hot: true };
   else if (g.status === 'drawn' && g.has_assignment && !g.given) action = { text: 'Mark your gift as given' };
-  else if (g.status === 'open' && g.role === 'organiser') action = { text: g.members < 3 ? 'Invite more people' : 'Ready to draw' };
+  else if (g.status === 'open' && g.role === 'organiser') action = { text: g.members < 3 ? 'Invite more people' : 'Ready to draw names' };
+  else if (g.status === 'open') action = { text: g.draw_date ? `Names drawn ${formatDate(g.draw_date)}` : 'Waiting for the draw' };
   else if (g.status === 'completed') action = { text: 'See the reveal' };
 
   return (
@@ -76,6 +79,7 @@ function GroupTag({ g, i }: { g: GroupSummary; i: number }) {
             <StatusPill status={g.status} needsRedraw={g.needs_redraw} exchangeDate={g.exchange_date} />
             <span>{g.members} {g.members === 1 ? 'person' : 'people'}</span>
             {g.role === 'organiser' ? <span>Organiser</span> : null}
+            {g.country ? <span>📍 {g.country}</span> : null}
           </span>
           <span className="gift-tag-date">
             Exchange {formatDate(g.exchange_date)} · {countdown(g.exchange_date)}

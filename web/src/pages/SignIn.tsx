@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ApiError, fn } from '../api';
+import { ApiError, fn, type Me } from '../api';
 import { returnTo, useAuth } from '../auth';
 import { config } from '../config';
 import { deviceLabel } from '../device';
-import { claimGoogleResult, hasGoogleResult, startGoogleSignIn } from '../google';
+import { claimGoogleResult, hasGoogleResult, startGoogleSignIn, warmUpSignIn } from '../google';
 import { Link, navigate } from '../router';
 import { Button, Field, Notice, errorText } from '../ui';
 
@@ -20,8 +20,56 @@ function GoogleMark() {
   );
 }
 
+/** Start the sign-in function early, so the check after Google is quick. */
+export function useWarmUp() {
+  useEffect(() => {
+    if (config.googleClientId) warmUpSignIn(() => fn('auth-google', { warmup: true }));
+  }, []);
+}
+
+/** The short "why this is safe" list shown next to the sign-in button. */
+export function PrivacyPoints({ compact }: { compact?: boolean }) {
+  const org = config.orgName;
+  const points: [string, string, string][] = [
+    ['🔑', 'No password', 'Your Google login does the work.'],
+    ['🙈', 'Email never stored', 'Google confirms who you are; we keep only a scrambled fingerprint.'],
+    ['🔒', org ? `${org} accounts only` : 'Work accounts only', 'Nothing in your Google account is read or changed.'],
+  ];
+  return (
+    <ul className={`trust${compact ? ' trust-compact' : ''}`}>
+      {points.map(([icon, title, text]) => (
+        <li key={title}>
+          <span className="trust-icon" aria-hidden>{icon}</span>
+          <span><strong>{title}</strong>{compact ? null : <span className="muted"> · {text}</span>}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function GoogleSignInButton({ label, large, busy: busyProp }: { label: string; large?: boolean; busy?: boolean }) {
+  const [clicked, setClicked] = useState(false);
+  const busy = busyProp || clicked;
+  // Coming back with the browser's Back button from Google's page.
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => e.persisted && setClicked(false);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+  if (!config.googleClientId) {
+    return <Notice kind="warn">Google sign-in isn’t configured for this build (VITE_GOOGLE_CLIENT_ID).</Notice>;
+  }
+  return (
+    <Button block className={`btn-google${large ? ' btn-xl' : ''}`} variant="secondary" loading={busy}
+      onClick={() => { setClicked(true); startGoogleSignIn(); }}>
+      {busy ? 'Signing you in…' : <><GoogleMark /> {label}</>}
+    </Button>
+  );
+}
+
 export function SignIn() {
   const auth = useAuth();
+  useWarmUp();
   const [method, setMethod] = useState<'google' | 'email'>('google');
   const [googleBusy, setGoogleBusy] = useState(hasGoogleResult);
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -40,8 +88,8 @@ export function SignIn() {
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  async function finish(token: string) {
-    const me = await auth.signedIn(token);
+  async function finish(token: string, profile?: Me | null) {
+    const me = await auth.signedIn(token, profile);
     // New users go through onboarding first; it picks up the return path.
     if (me.onboarded) navigate(returnTo.take() ?? '/', { replace: true });
     else navigate('/', { replace: true });
@@ -56,10 +104,10 @@ export function SignIn() {
       setGoogleBusy(false);
       return;
     }
-    fn<{ token: string; is_new: boolean; name?: string }>('auth-google', { id_token: r.idToken, nonce: r.nonce, device: deviceLabel() })
+    fn<{ token: string; is_new: boolean; name?: string; me?: Me }>('auth-google', { id_token: r.idToken, nonce: r.nonce, device: deviceLabel() })
       .then((res) => {
         if (res.name) sessionStorage.setItem(SUGGESTED_NAME_KEY, res.name);
-        return finish(res.token);
+        return finish(res.token, res.me);
       })
       .catch((err) => {
         setError(errorText(err));
@@ -101,10 +149,10 @@ export function SignIn() {
     if (digits.length !== 6) return setError('Enter the 6-digit code from the email.');
     setBusy(true);
     try {
-      const res = await fn<{ token: string; is_new: boolean }>('auth-verify-code', {
+      const res = await fn<{ token: string; is_new: boolean; me?: Me }>('auth-verify-code', {
         email: email.trim(), code: digits, device: deviceLabel(),
       });
-      await finish(res.token);
+      await finish(res.token, res.me);
     } catch (err) {
       setError(errorText(err));
       if (err instanceof ApiError && ['too_many_attempts', 'code_expired'].includes(err.code)) setCode('');
@@ -123,23 +171,15 @@ export function SignIn() {
         <span className="tag-hole" aria-hidden />
         {method === 'google' ? (
           <div className="signin-google">
-            <h1>{joining ? 'Sign in to join the group' : 'Sign in'}</h1>
+            <h1>{joining ? 'Log in to join the group' : config.orgName ? `Log in with your ${config.orgName} account` : 'Log in'}</h1>
             <p className="muted">
-              Use your work Google account{config.allowedDomains.length ? ` (${config.allowedDomains.map((d) => `@${d}`).join(' or ')})` : ''}.
-              No new password, and you’ll stay signed in on this device.
+              {googleBusy
+                ? 'Checking with Google. This takes a moment.'
+                : `Use your ${config.allowedDomains.length ? config.allowedDomains.map((d) => `@${d}`).join(' or ') : 'work'} Google account. You’ll stay logged in on this device.`}
             </p>
             {error ? <Notice kind="error">{error}</Notice> : null}
-            {!config.googleClientId ? (
-              <Notice kind="warn">Google sign-in isn’t configured for this build (VITE_GOOGLE_CLIENT_ID).</Notice>
-            ) : null}
-            <Button block variant="secondary" className="btn-google" loading={googleBusy} disabled={!config.googleClientId}
-              onClick={() => { setError(null); setGoogleBusy(true); startGoogleSignIn(); }}>
-              {googleBusy ? 'Signing you in…' : <><GoogleMark /> Sign in with Google</>}
-            </Button>
-            <p className="fine">
-              Google tells us your work email and name. We keep only a scrambled fingerprint of the email, and you choose the
-              name colleagues see.
-            </p>
+            <GoogleSignInButton large busy={googleBusy} label="Continue with Google" />
+            <PrivacyPoints />
             {config.emailEnabled ? (
               <div className="signin-alt">
                 <button type="button" className="link" onClick={() => { setMethod('email'); setError(null); }}>

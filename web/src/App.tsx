@@ -58,8 +58,9 @@ export function App() {
 
 function route(path: string) {
   let p: Record<string, string> | null;
-  if (path === '/' || path === '/signin') return <Home />;
-  if (path === '/dashboard') return <DashboardPage />;
+  // The company page is home: most people join a group rather than start one.
+  if (path === '/' || path === '/signin' || path === '/dashboard') return <DashboardPage />;
+  if (path === '/groups') return <Home />;
   if (path === '/groups/new') return <GroupForm />;
   if ((p = match('/g/:id/edit', path))) return <GroupForm groupId={p.id} />;
   if ((p = match('/g/:id', path))) return <GroupPage key={p.id} id={p.id} />;

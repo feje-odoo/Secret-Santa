@@ -23,7 +23,7 @@ export function Join({ kind, token }: { kind: string; token: string }) {
       <div className="narrow">
         <Empty icon="🔗" title="This invite doesn’t work any more">
           <p>{errorText(error)}</p>
-          <Link to="/" className="btn btn-secondary">Go to my groups</Link>
+          <Link to="/" className="btn btn-secondary">See all groups</Link>
         </Empty>
       </div>
     );

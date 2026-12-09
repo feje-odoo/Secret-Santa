@@ -57,8 +57,21 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return data as T;
 }
 
+// While a profile save that must land first is in flight (e.g. someone
+// turning analytics off as they finish setting up), later calls wait for it.
+let barrier: Promise<unknown> = Promise.resolve();
+export function holdRequestsUntil(p: Promise<unknown>) {
+  barrier = p.catch(() => undefined);
+}
+
 /** Call a database function, passing the current session automatically. */
-export function rpc<T = any>(fn: string, args: Record<string, unknown> = {}): Promise<T> { // eslint-disable-line @typescript-eslint/no-explicit-any
+export async function rpc<T = any>(fn: string, args: Record<string, unknown> = {}): Promise<T> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  await barrier;
+  return post<T>(`${config.supabaseUrl}/rest/v1/rpc/${fn}`, { p_session: session.get(), ...args });
+}
+
+/** Call a database function now, ahead of any held calls. */
+export function rpcNow<T = any>(fn: string, args: Record<string, unknown> = {}): Promise<T> { // eslint-disable-line @typescript-eslint/no-explicit-any
   return post<T>(`${config.supabaseUrl}/rest/v1/rpc/${fn}`, { p_session: session.get(), ...args });
 }
 
@@ -76,11 +89,18 @@ export function fn<T = any>(name: string, body: Record<string, unknown>): Promis
 // Shapes returned by the database functions.
 // ---------------------------------------------------------------------------
 
-export type Me = {
+/** How a person looks in the app: name plus avatar choices. */
+export type Person = {
   id: string;
   display_name: string;
   department: string | null;
+  country: string | null;
   avatar_emoji: string | null;
+  avatar_bg: string | null;
+  avatar_sticker: string | null;
+};
+
+export type Me = Person & {
   is_admin: boolean;
   analytics_opt_out: boolean;
   onboarded: boolean;
@@ -101,6 +121,8 @@ export type GroupSummary = {
   role: 'organiser' | 'member';
   participating: boolean;
   members: number;
+  country: string | null;
+  pending_requests: number;
   has_assignment: boolean;
   revealed: boolean;
   given: boolean;
@@ -116,11 +138,7 @@ export type Preferences = {
   remote: boolean;
 };
 
-export type Member = {
-  id: string;
-  display_name: string;
-  avatar_emoji: string | null;
-  department: string | null;
+export type Member = Person & {
   role: 'organiser' | 'member';
   participating: boolean;
   is_me: boolean;
@@ -133,6 +151,7 @@ export type GroupDetail = {
     description: string;
     emoji: string;
     department: string | null;
+    country: string | null;
     budget_min: number | null;
     budget_max: number | null;
     currency: string;
@@ -151,9 +170,11 @@ export type GroupDetail = {
   };
   me: { role: 'organiser' | 'member'; participating: boolean };
   members: Member[];
-  progress: { participants: number; purchased: number; given: number; received: number };
+  /** Before the draw: how many are taking part, and how many have a wishlist. */
+  readiness: { participants: number; with_wishlist: number };
+  progress: { participants: number; revealed: number; purchased: number; given: number; received: number };
   assignment?: {
-    receiver: { display_name: string; avatar_emoji: string | null; department: string | null; preferences: Preferences };
+    receiver: Person & { preferences: Preferences };
     revealed: boolean;
     purchased: boolean;
     given: boolean;
@@ -164,8 +185,12 @@ export type GroupDetail = {
     exclusions: { giver_id: string; receiver_id: string }[];
     invites_pending: number;
     invites_accepted: number;
+    requests: (Person & { requested_at: string })[];
   };
-  reveal?: { giver: string; giver_emoji: string | null; receiver: string; receiver_emoji: string | null }[];
+  reveal?: {
+    giver: string; giver_emoji: string | null; giver_bg: string | null; giver_sticker: string | null;
+    receiver: string; receiver_emoji: string | null; receiver_bg: string | null; receiver_sticker: string | null;
+  }[];
   my_feedback?: number | null;
 };
 
@@ -177,20 +202,35 @@ export type DashboardGroup = {
   name: string;
   emoji: string;
   department: string | null;
+  country: string | null;
+  description: string;
+  budget_min: number | null;
+  budget_max: number | null;
+  currency: string;
   status: GroupStatus;
   exchange_date: string;
   draw_date: string | null;
+  signup_deadline: string | null;
+  max_participants: number | null;
   open_to_all: boolean;
+  members: number;
   participants: number;
+  revealed: number;
   purchased: number;
   given: number;
   received: number;
   is_member: boolean;
+  /** The caller's own request to join, if any. */
+  my_request: 'pending' | 'declined' | null;
+  /** Why nobody new can join right now, or null. */
+  join_blocker: string | null;
 };
 
 export type Dashboard = {
   headline: {
     groups: number;
+    active_groups: number;
+    countries: number;
     participants: number;
     gifts_given: number;
     gifts_received: number;
@@ -199,6 +239,7 @@ export type Dashboard = {
   };
   groups: DashboardGroup[];
   departments: { department: string; people: number; participants: number }[];
+  countries: { country: string; groups: number; participants: number }[];
   fastest: { name: string; emoji: string; days: number }[];
 };
 

@@ -6,7 +6,8 @@ import { Empty, LoadError, PageHeader, Spinner, useLoad } from '../ui';
 
 const ICONS: Record<string, string> = {
   draw_completed: '🎲', group_completed: '🎉', nudge: '⏰', member_joined: '👋',
-  redraw_needed: '🔁', group_cancelled: '🚫',
+  redraw_needed: '🔁', group_cancelled: '🚫', join_requested: '🙋', join_approved: '✅',
+  join_declined: '✉️', join_closed: '🔒', draw_failed: '⚠️',
 };
 
 export function Notifications() {

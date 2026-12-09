@@ -72,6 +72,7 @@ TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres npm test
 - `tests/db/draw.test.ts`: the matching engine. It checks validity, exclusions, fallbacks, impossible cases, atomicity, scheduling, and a statistical check that every valid loop is equally likely.
 - `tests/db/permissions.test.ts`: proves nobody can read what they shouldn't. That covers direct table access, service-only functions, other people's pairings, the organiser's view, the dashboard and analytics contents.
 - `tests/db/lifecycle.test.ts`: sign-in (Google nonce replay, codes), devices, invites, capacity, gifts, nudges, completion, deletion, export and opt-out.
+- `tests/db/requests.test.ts`: asking to join from the company page and organiser approval, countries, avatar styles, setting the draw date, and the scheduler's failed-draw and expiry handling.
 - `tests/unit/logic.test.ts`: email normalisation, domain checks, hashing, codes, tokens, and Google ID token verification (forged, expired, wrong audience, replay nonce, personal accounts).
 - `tests/e2e/flow.mjs`: a full browser walkthrough with four people against the local stack (needs Playwright).
 

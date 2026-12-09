@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { rpc, type Me, type Preferences } from '../api';
 import { track } from '../analytics';
 import { useAuth, useMe } from '../auth';
-import { Avatar, Button, Field, LoadError, PageHeader, Spinner, errorText, useLoad, useToast } from '../ui';
-import { AVATARS } from './Onboarding';
+import { AvatarPicker, type AvatarChoice } from '../components/AvatarPicker';
+import { tidyCountry } from '../format';
+import { Button, Field, LoadError, PageHeader, Spinner, errorText, useLoad, useToast } from '../ui';
 
 export function Profile() {
   const me = useMe();
@@ -12,7 +13,10 @@ export function Profile() {
   const prefs = useLoad(() => rpc<Preferences>('preferences_get'));
   const [name, setName] = useState(me.display_name);
   const [department, setDepartment] = useState(me.department ?? '');
-  const [emoji, setEmoji] = useState<string | null>(me.avatar_emoji);
+  const [country, setCountry] = useState(me.country ?? '');
+  const [avatar, setAvatar] = useState<AvatarChoice>({
+    emoji: me.avatar_emoji ?? null, bg: me.avatar_bg ?? null, sticker: me.avatar_sticker ?? null,
+  });
   const [p, setP] = useState<Preferences | null>(null);
   const [busy, setBusy] = useState<'profile' | 'prefs' | null>(null);
 
@@ -24,7 +28,15 @@ export function Profile() {
     e.preventDefault();
     setBusy('profile');
     try {
-      setMe(await rpc<Me>('profile_update', { p_display_name: name, p_department: department || null, p_avatar_emoji: emoji }));
+      setMe(await rpc<Me>('profile_update', {
+        p_display_name: name,
+        p_department: department || null,
+        p_avatar_emoji: avatar.emoji,
+        // An empty string clears these; null would keep the old value.
+        p_country: tidyCountry(country),
+        p_avatar_bg: avatar.bg ?? '',
+        p_avatar_sticker: avatar.sticker ?? '',
+      }));
       toast('Profile saved', 'success');
     } catch (err) {
       toast(errorText(err), 'error');
@@ -56,21 +68,18 @@ export function Profile() {
 
       <form className="card form-stack" onSubmit={saveProfile}>
         <h2>About you</h2>
-        <div className="profile-row">
-          <Avatar name={name} emoji={emoji} size="lg" />
-          <div className="emoji-grid">
-            <button type="button" className={`emoji-choice${emoji === null ? ' selected' : ''}`} onClick={() => setEmoji(null)} aria-pressed={emoji === null} aria-label="Use my initial">Aa</button>
-            {AVATARS.map((a) => (
-              <button key={a} type="button" className={`emoji-choice${emoji === a ? ' selected' : ''}`} onClick={() => setEmoji(a)} aria-pressed={emoji === a}>{a}</button>
-            ))}
-          </div>
-        </div>
+        <AvatarPicker name={name} value={avatar} onChange={setAvatar} />
         <Field id="p-name" label="Display name">
           <input id="p-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required />
         </Field>
-        <Field id="p-dept" label="Team or department">
-          <input id="p-dept" value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={60} />
-        </Field>
+        <div className="form-row">
+          <Field id="p-country" label="Country">
+            <input id="p-country" value={country} onChange={(e) => setCountry(e.target.value)} onBlur={() => setCountry(tidyCountry(country))} maxLength={60} autoComplete="country-name" placeholder="e.g. India" />
+          </Field>
+          <Field id="p-dept" label="Team">
+            <input id="p-dept" value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={60} />
+          </Field>
+        </div>
         <Button type="submit" variant="secondary" loading={busy === 'profile'}>Save profile</Button>
       </form>
 

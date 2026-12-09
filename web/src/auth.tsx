@@ -1,7 +1,10 @@
 // Session state. Sessions last about a year and are extended silently each
 // time the app opens (session_touch), so there is no password to forget.
+// The profile is cached on the device, so the app opens at once and checks
+// the session in the background.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, onUnauthorised, rpc, session, type Me } from './api';
+import { meCache, pageCache } from './cache';
 import { deviceLabel, deviceType } from './device';
 
 type AuthState =
@@ -10,7 +13,8 @@ type AuthState =
   | { status: 'signed_in'; me: Me };
 
 type AuthApi = AuthState & {
-  signedIn: (token: string) => Promise<Me>;
+  /** After sign-in. Pass the profile when the sign-in call returned it. */
+  signedIn: (token: string, me?: Me | null) => Promise<Me>;
   refresh: () => Promise<void>;
   setMe: (me: Me) => void;
   signOut: () => Promise<void>;
@@ -29,34 +33,49 @@ export const returnTo = {
   },
 };
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>(() =>
-    session.get() ? { status: 'loading', me: null } : { status: 'signed_out', me: null },
-  );
+function forget() {
+  session.clear();
+  meCache.clear();
+  pageCache.clear();
+}
 
-  const touch = useCallback(async () => {
-    const me = await rpc<Me>('session_touch', { p_device_type: deviceType(), p_device_label: deviceLabel() });
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AuthState>(() => {
+    if (!session.get()) return { status: 'signed_out', me: null };
+    const cached = meCache.get();
+    return cached ? { status: 'signed_in', me: cached } : { status: 'loading', me: null };
+  });
+
+  const signIn = useCallback((me: Me) => {
+    meCache.set(me);
     setState({ status: 'signed_in', me });
     return me;
   }, []);
+
+  const touch = useCallback(
+    async () => signIn(await rpc<Me>('session_touch', { p_device_type: deviceType(), p_device_label: deviceLabel() })),
+    [signIn],
+  );
 
   useEffect(() => {
     if (!session.get()) return;
     touch().catch((e) => {
       if (e instanceof ApiError && e.code === 'unauthorised') {
-        session.clear();
+        forget();
         setState({ status: 'signed_out', me: null });
-      } else {
-        // Offline or server hiccup: keep the session and let the user retry.
+      } else if (!meCache.get()) {
+        // Offline or server hiccup on a first visit: keep the session, show
+        // the start page, and the next visit tries again.
         setState({ status: 'signed_out', me: null });
       }
+      // With a cached profile, carry on: pages show their own load errors.
     });
   }, [touch]);
 
   useEffect(
     () =>
       onUnauthorised(() => {
-        session.clear();
+        forget();
         setState({ status: 'signed_out', me: null });
       }),
     [],
@@ -65,26 +84,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const api = useMemo<AuthApi>(
     () => ({
       ...state,
-      signedIn: async (token) => {
+      signedIn: async (token, me) => {
+        pageCache.clear();
         session.set(token);
-        return touch();
+        // The sign-in call already returns the profile: no second round trip.
+        return me && me.id ? signIn(me) : touch();
       },
       refresh: async () => {
-        const me = await rpc<Me>('me');
-        setState({ status: 'signed_in', me });
+        signIn(await rpc<Me>('me'));
       },
-      setMe: (me) => setState({ status: 'signed_in', me }),
+      setMe: (me) => {
+        signIn(me);
+      },
       signOut: async () => {
         await rpc('session_revoke', { p_session_id: null }).catch(() => undefined);
-        session.clear();
+        forget();
         setState({ status: 'signed_out', me: null });
       },
       signedOutElsewhere: () => {
-        session.clear();
+        forget();
         setState({ status: 'signed_out', me: null });
       },
     }),
-    [state, touch],
+    [state, touch, signIn],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
