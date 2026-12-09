@@ -117,8 +117,9 @@ describe('pairing privacy', () => {
     expect(view.assignment.receiver.display_name).toBe(own[0].display_name);
     expect(view.reveal).toBeUndefined();
     // The organiser block holds settings and counts, never pairings.
-    expect(Object.keys(view.organiser).sort()).toEqual(['exclusions', 'invites_accepted', 'invites_pending']);
+    expect(Object.keys(view.organiser).sort()).toEqual(['exclusions', 'invites_accepted', 'invites_pending', 'requests']);
     expect(view.organiser.exclusions).toEqual([]);
+    expect(view.organiser.requests).toEqual([]);
   });
 
   it('non-members cannot open the group', async () => {

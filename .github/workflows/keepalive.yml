@@ -21,6 +21,9 @@ jobs:
           URL: ${{ vars.VITE_SUPABASE_URL }}
           KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
+          # Settings pasted into GitHub can carry a stray newline; drop it.
+          URL="$(printf '%s' "$URL" | tr -d '[:space:]')"
+          KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"
           auth=()
           if [[ "$KEY" == eyJ* ]]; then auth=(-H "Authorization: Bearer $KEY"); fi
           for attempt in 1 2 3; do

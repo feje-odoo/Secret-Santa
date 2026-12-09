@@ -1,4 +1,4 @@
-// POST { email, code, device } -> { ok, token, is_new }. Creates a long-lived
+// POST { email, code, device } -> { ok, token, is_new, me }. Creates a long-lived
 // session (about a year, extended each time the app opens). The token is
 // returned once; the database keeps only its SHA-256.
 import { checkWorkEmail, cleanCode, codeHash, emailHash, hmacHex, randomToken, sha256Hex } from '../_shared/logic.ts';
@@ -17,7 +17,7 @@ serve(async (req, body) => {
 
   const eh = await emailHash(config.pepper, check.email);
   const token = randomToken();
-  const res = await rpc<{ ok: boolean; is_new?: boolean; error?: string; detail?: string }>('auth_verify_code', {
+  const res = await rpc<{ ok: boolean; is_new?: boolean; me?: unknown; error?: string; detail?: string }>('auth_verify_code', {
     p_email_hash: eh,
     p_code_hash: await codeHash(config.pepper, eh, code),
     p_token_hash: await sha256Hex(token),
@@ -25,5 +25,5 @@ serve(async (req, body) => {
     p_is_admin: config.adminEmails.includes(check.email),
   });
   if (!res.ok) return fail(req, 400, res.error ?? 'invalid_code', res.detail ?? 'That code did not work.');
-  return json(req, { ok: true, token, is_new: res.is_new });
+  return json(req, { ok: true, token, is_new: res.is_new, me: res.me });
 });
