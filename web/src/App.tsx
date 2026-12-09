@@ -20,6 +20,7 @@ import { Settings } from './pages/Settings';
 import { SetupNeeded } from './pages/SetupNeeded';
 import { SignIn } from './pages/SignIn';
 import { match, navigate, usePath } from './router';
+import { ThemeToggle } from './components/ThemeToggle';
 import { Spinner } from './ui';
 
 // Only admins open this, and it carries the charts: load it on demand.
@@ -114,8 +115,11 @@ function Shell({ children, bare }: { children: React.ReactNode; bare?: boolean }
         <span aria-hidden>·</span>
         <a href="#/privacy">Privacy</a>
       </footer>
-      {/* Help, tucked in the corner of every page. */}
-      <a href="#/help" className="help-fab" aria-label="How it works" title="How it works">?</a>
+      {/* Theme and help, tucked in the corner of every page. */}
+      <div className="corner-fabs">
+        <ThemeToggle />
+        <a href="#/help" className="corner-fab help-fab" aria-label="How it works" title="How it works">?</a>
+      </div>
     </div>
   );
 }

@@ -11,12 +11,17 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>Secret Santa</title>
+    <script>
+      /* Apply the chosen theme before anything is drawn, so there is no flash. */
+      try { var t = localStorage.getItem('ss.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    </script>
     <style>
       /* Shown until the app has loaded, then replaced. */
       .boot { min-height: 100vh; display: grid; place-items: center; background: #f4ede1; font: 600 15px system-ui, sans-serif; color: #4f5c55; }
       .boot span { display: block; font-size: 52px; text-align: center; animation: boot 1.4s ease-in-out infinite; }
       @keyframes boot { 50% { transform: translateY(-6px) rotate(-4deg); } }
-      @media (prefers-color-scheme: dark) { .boot { background: #111914; color: #bcc7bf; } }
+      :root[data-theme='dark'] .boot { background: #111914; color: #bcc7bf; }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .boot { background: #111914; color: #bcc7bf; } }
       @media (prefers-reduced-motion: reduce) { .boot span { animation: none; } }
     </style>
   </head>
