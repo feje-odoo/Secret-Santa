@@ -87,7 +87,7 @@ describe('pairing privacy', () => {
   it('a participant sees only who they gift, never who gifts them', async () => {
     const view = await db.call('group_get', { p_session: a, p_group: gid });
     expect(view.assignment.receiver.display_name).toBeTruthy();
-    expect(view.my_gift).toEqual({ received: false });
+    expect(view.my_gift).toEqual({ received: false, note: null, thanks: null });
     expect(view.reveal).toBeUndefined();
 
     // Ann's gifter is the only person who sees Ann's wishlist.
@@ -178,11 +178,12 @@ describe('when matches are revealed', () => {
   const unwrap = (t: string, g: string) => db.call('gift_mark', { p_session: t, p_group: g, p_what: 'revealed', p_value: true });
   const view = (t: string, g: string) => db.call('group_get', { p_session: t, p_group: g });
 
-  it("by default, each participant sees everyone's matches once they unwrap their own", async () => {
+  it("in 'after_unwrap' groups, each participant sees everyone's matches once they unwrap their own", async () => {
     const o = await db.signIn('rv-org@test.example', { name: 'Rhea' });
     const ms = await Promise.all([1, 2, 3].map((i) => db.signIn(`rv${i}@test.example`, { name: `Rv ${i}` })));
-    const g = await groupWith(db, o, ms);
-    expect((await view(o, g)).group.reveal_mode).toBe('after_unwrap');
+    // New groups keep matches secret until the end unless asked otherwise.
+    expect((await view(o, await groupWith(db, o, []))).group.reveal_mode).toBe('at_close');
+    const g = await groupWith(db, o, ms, { reveal_mode: 'after_unwrap' });
     await db.call('group_draw', { p_session: o, p_group: g });
 
     expect((await view(ms[0], g)).reveal).toBeUndefined();
@@ -203,7 +204,7 @@ describe('when matches are revealed', () => {
   it('an organiser who sits out waits for the close', async () => {
     const o = await db.signIn('rv-out@test.example', { name: 'Sid' });
     const ms = await Promise.all([1, 2, 3].map((i) => db.signIn(`rvo${i}@test.example`)));
-    const g = await groupWith(db, o, ms, { organiser_participating: false });
+    const g = await groupWith(db, o, ms, { organiser_participating: false, reveal_mode: 'after_unwrap' });
     await db.call('group_draw', { p_session: o, p_group: g });
     for (const t of ms) await unwrap(t, g);
     expect((await view(ms[0], g)).reveal).toHaveLength(3);
