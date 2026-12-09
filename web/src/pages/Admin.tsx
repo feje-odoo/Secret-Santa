@@ -30,7 +30,8 @@ const EVENT_LABELS: Record<string, string> = {
   reveal_viewed: 'Unwrapped their match', gift_marked_purchased: 'Bought a gift', gift_marked_given: 'Gave a gift',
   gift_marked_received: 'Got a gift', group_completed: 'Group completed', feedback_submitted: 'Rated the experience',
   dashboard_viewed: 'Opened the company page', join_requested: 'Asked to join a group',
-  join_request_decided: 'Answered a join request',
+  join_request_decided: 'Answered a join request', group_left: 'Left a group', group_deleted: 'Deleted a group',
+  help_viewed: 'Opened the help page',
 };
 
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '–');
@@ -200,13 +201,15 @@ type AdminGroup = { id: string; name: string; emoji: string; department: string 
 
 function GroupsTab() {
   const toast = useToast();
-  const { data, error, loading, reload } = useLoad(() => rpc<AdminGroup[]>('admin_groups'));
+  const { data, error, loading, reload, setData } = useLoad(() => rpc<AdminGroup[]>('admin_groups'));
   async function toggle(g: AdminGroup) {
+    const flip = (hidden: boolean) => data && setData(data.map((x) => (x.id === g.id ? { ...x, hidden } : x)));
+    flip(!g.hidden);
     try {
       await rpc('admin_group_set_hidden', { p_group: g.id, p_hidden: !g.hidden });
       toast(g.hidden ? 'Group visible on the dashboard' : 'Group hidden from the dashboard', 'success');
-      reload();
     } catch (e) {
+      flip(g.hidden);
       toast(errorText(e), 'error');
     }
   }

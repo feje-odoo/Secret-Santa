@@ -2,7 +2,7 @@
 // to join. Aggregates only: group names, sizes and progress counts. Never
 // people, pairings or wishlists.
 import { useMemo, useState } from 'react';
-import { rpc, type Dashboard, type DashboardGroup } from '../api';
+import { groupDo, rpc, type Dashboard, type DashboardGroup } from '../api';
 import { track } from '../analytics';
 import { useMe } from '../auth';
 import { pageCache } from '../cache';
@@ -16,7 +16,8 @@ type Stage = 'active' | 'joinable' | 'completed' | 'all';
 const STAGES: [Stage, string][] = [['active', 'Active'], ['joinable', 'Open to join'], ['completed', 'Finished'], ['all', 'All']];
 const ORDER = { open: 0, drawn: 1, completed: 2, cancelled: 3 } as const;
 
-const canJoin = (g: DashboardGroup) => g.status === 'open' && !g.is_member && !g.join_blocker;
+// Open groups, and drawn groups waiting for a re-draw after someone left.
+const canJoin = (g: DashboardGroup) => (g.status === 'open' || g.status === 'drawn') && !g.is_member && !g.join_blocker;
 
 export function DashboardPage() {
   const me = useMe();
@@ -52,6 +53,7 @@ export function DashboardPage() {
 
   const h = data.headline;
   const mine = data.groups.filter((g) => g.is_member).length;
+  const activeMine = data.groups.filter((g) => g.is_member && (g.status === 'open' || g.status === 'drawn')).length;
   const joinable = data.groups.filter(canJoin).length;
   const countries = data.countries ?? [];
   const first = me.display_name.split(' ')[0];
@@ -70,6 +72,21 @@ export function DashboardPage() {
             : 'No groups are running yet. Be the first to start one!'}
         </p>
       </header>
+
+      {!me.country ? (
+        <div className="profile-nudge" role="note">
+          <span aria-hidden>📍</span>
+          <span><strong>Add your country</strong> so colleagues can find groups near them, and you can find theirs.</span>
+          <Link to="/profile" className="btn btn-secondary btn-small">Add country</Link>
+        </div>
+      ) : null}
+      {me.has_wishlist === false && activeMine > 0 ? (
+        <div className="profile-nudge" role="note">
+          <span aria-hidden>📝</span>
+          <span><strong>Your wishlist is empty.</strong> You’re in {activeMine} {activeMine === 1 ? 'group' : 'groups'}: give your Secret Santa a few ideas.</span>
+          <Link to="/profile" className="btn btn-gold btn-small">Write my wishlist</Link>
+        </div>
+      ) : null}
 
       <section className="start-banner" aria-labelledby="start-title">
         <span className="start-banner-art" aria-hidden>🎄</span>
@@ -238,8 +255,9 @@ function CardAction({ g, onChange }: { g: DashboardGroup; onChange: (patch: Part
   async function ask() {
     setBusy(true);
     try {
-      const res = await rpc<{ status: 'member' | 'pending'; id: string }>('group_request_join', { p_group: g.id });
+      const { result: res, view } = await groupDo<{ status: 'member' | 'pending'; id: string }>('group_request_join', { p_group: g.id });
       pageCache.drop('groups_mine');
+      if (view) pageCache.set(`group:${g.id}`, view);
       if (res.status === 'member') {
         toast(`You joined ${g.name}!`, 'success');
         navigate(`/g/${g.id}`);
@@ -255,21 +273,20 @@ function CardAction({ g, onChange }: { g: DashboardGroup; onChange: (patch: Part
   }
 
   async function cancel() {
-    setBusy(true);
+    onChange({ my_request: null });
     try {
       await rpc('group_cancel_request', { p_group: g.id });
-      onChange({ my_request: null });
     } catch (e) {
+      onChange({ my_request: 'pending' });
       toast(errorText(e), 'error');
-    } finally {
-      setBusy(false);
     }
   }
 
   if (g.is_member) {
     return <div className="gcard-action"><Link to={`/g/${g.id}`} className="btn btn-secondary btn-small">Open group →</Link></div>;
   }
-  if (g.status !== 'open') return null;
+  // Drawn groups only take people while a re-draw is pending.
+  if (g.status !== 'open' && (g.join_blocker || g.status !== 'drawn')) return null;
   if (g.my_request === 'pending') {
     return (
       <div className="gcard-action">
@@ -289,7 +306,10 @@ function CardAction({ g, onChange }: { g: DashboardGroup; onChange: (patch: Part
       <Button small variant={g.open_to_all ? 'primary' : 'secondary'} loading={busy} onClick={ask}>
         {g.open_to_all ? 'Join group' : 'Ask to join'}
       </Button>
-      <span className="small muted">{g.open_to_all ? 'Open to everyone' : 'The organiser approves requests'}</span>
+      <span className="small muted">
+        {g.status === 'drawn' ? 'A spot opened up before the re-draw. ' : ''}
+        {g.open_to_all ? 'Open to everyone' : 'The organiser approves requests'}
+      </span>
     </div>
   );
 }

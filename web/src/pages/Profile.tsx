@@ -3,6 +3,7 @@ import { rpc, type Me, type Preferences } from '../api';
 import { track } from '../analytics';
 import { useAuth, useMe } from '../auth';
 import { AvatarPicker, type AvatarChoice } from '../components/AvatarPicker';
+import { CountryList } from '../countries';
 import { tidyCountry } from '../format';
 import { Button, Field, LoadError, PageHeader, Spinner, errorText, useLoad, useToast } from '../ui';
 
@@ -10,7 +11,7 @@ export function Profile() {
   const me = useMe();
   const { setMe } = useAuth();
   const toast = useToast();
-  const prefs = useLoad(() => rpc<Preferences>('preferences_get'));
+  const prefs = useLoad(() => rpc<Preferences>('preferences_get'), [], 'prefs');
   const [name, setName] = useState(me.display_name);
   const [department, setDepartment] = useState(me.department ?? '');
   const [country, setCountry] = useState(me.country ?? '');
@@ -26,6 +27,11 @@ export function Profile() {
 
   async function saveProfile(e: FormEvent) {
     e.preventDefault();
+    if (!tidyCountry(country)) {
+      toast('Add the country you’re based in.', 'error');
+      document.getElementById('p-country')?.focus();
+      return;
+    }
     setBusy('profile');
     try {
       setMe(await rpc<Me>('profile_update', {
@@ -50,7 +56,9 @@ export function Profile() {
     if (!p) return;
     setBusy('prefs');
     try {
-      setP(await rpc<Preferences>('preferences_update', { p_prefs: p }));
+      const saved = await rpc<Preferences>('preferences_update', { p_prefs: p });
+      setP(saved);
+      setMe({ ...me, has_wishlist: Boolean(saved.wishlist.trim() || saved.likes.trim()) });
       track('profile_preferences_saved', { has_wishlist: p.wishlist.trim() !== '', remote: p.remote });
       toast('Wishlist saved. Your Secret Santa will see it.', 'success');
     } catch (err) {
@@ -74,7 +82,8 @@ export function Profile() {
         </Field>
         <div className="form-row">
           <Field id="p-country" label="Country">
-            <input id="p-country" value={country} onChange={(e) => setCountry(e.target.value)} onBlur={() => setCountry(tidyCountry(country))} maxLength={60} autoComplete="country-name" placeholder="e.g. India" />
+            <input id="p-country" value={country} onChange={(e) => setCountry(e.target.value)} onBlur={() => setCountry(tidyCountry(country))} maxLength={60} autoComplete="off" list="countries" placeholder="Start typing your country" required />
+            <CountryList />
           </Field>
           <Field id="p-dept" label="Team">
             <input id="p-dept" value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={60} />

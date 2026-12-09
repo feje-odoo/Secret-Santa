@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { rpc, type RevealMode } from '../api';
+import { groupDo, rpc, type RevealMode } from '../api';
+import { pageCache } from '../cache';
 import { budget, countdown, formatDate } from '../format';
 import { Link, navigate } from '../router';
 import { Button, Empty, Notice, Spinner, errorText, useLoad } from '../ui';
@@ -10,6 +11,9 @@ type Preview = {
   draw_date: string | null; signup_deadline: string | null; status: string; members: number;
   max_participants: number | null; organisers: string[]; already_member: boolean;
   reveal_mode: RevealMode;
+  /** Why nobody new can join right now (newer servers), or null. */
+  join_blocker?: string | null;
+  needs_redraw?: boolean;
 };
 
 export function Join({ kind, token }: { kind: string; token: string }) {
@@ -30,14 +34,18 @@ export function Join({ kind, token }: { kind: string; token: string }) {
   }
 
   const full = data.max_participants != null && data.members >= data.max_participants;
-  const closed = data.status !== 'open' || (data.signup_deadline != null && data.signup_deadline < new Date().toISOString().slice(0, 10));
+  const closed = data.join_blocker !== undefined
+    ? Boolean(data.join_blocker) && !full
+    : data.status !== 'open' || (data.signup_deadline != null && data.signup_deadline < new Date().toISOString().slice(0, 10));
+  const filling = data.status === 'drawn' && data.needs_redraw;
 
   async function join() {
     setBusy(true);
     setJoinError(null);
     try {
-      const res = await rpc<{ id: string }>('group_join', { p_kind: kind, p_token: token });
-      navigate(`/g/${res.id}`, { replace: true });
+      const { result, view } = await groupDo<{ id: string }>('group_join', { p_kind: kind, p_token: token });
+      if (view) pageCache.set(`group:${result.id}`, view);
+      navigate(`/g/${result.id}`, { replace: true });
     } catch (e) {
       setJoinError(errorText(e));
     } finally {
@@ -69,14 +77,15 @@ export function Join({ kind, token }: { kind: string; token: string }) {
             <Link to={`/g/${data.id}`} className="btn btn-primary btn-block">Open the group</Link>
           </>
         ) : closed ? (
-          <Notice kind="info">{data.status === 'open' ? 'Sign-ups for this group have closed.' : 'The draw has already happened, so this group is no longer taking new people.'}</Notice>
+          <Notice kind="info">{data.join_blocker ?? (data.status === 'open' ? 'Sign-ups for this group have closed.' : 'The draw has already happened, so this group is no longer taking new people.')}</Notice>
         ) : full ? (
           <Notice kind="info">This group is full.</Notice>
         ) : (
           <>
             {joinError ? <Notice kind="error">{joinError}</Notice> : null}
+            {filling ? <Notice kind="info">Names were drawn, but someone left, so a spot opened up. Join now and you’ll be in the re-draw.</Notice> : null}
             <Button block onClick={join} loading={busy}>Join {data.name}</Button>
-            <p className="fine center">You can leave any time before the draw.</p>
+            <p className="fine center">You can leave any time. Leaving after the draw means it has to be re-run.</p>
           </>
         )}
       </div>

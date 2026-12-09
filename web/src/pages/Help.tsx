@@ -1,0 +1,141 @@
+import { useEffect, type ReactNode } from 'react';
+import { track } from '../analytics';
+import { config } from '../config';
+import { Link } from '../router';
+import { PageHeader } from '../ui';
+
+/** How to use the app, start to finish. Reached from the "?" in the corner. */
+export function Help() {
+  useEffect(() => track('help_viewed'), []);
+  const org = config.orgName ? ` at ${config.orgName}` : '';
+  return (
+    <div className="narrow prose help">
+      <PageHeader eyebrow="Help" title="How it works" />
+      <p className="lede">
+        Secret Santa{org} in four steps: get into a group, add your wishlist, wait for the draw, then buy and swap
+        gifts. Tap a topic below for the details.
+      </p>
+
+      <ol className="help-steps" aria-label="The four steps">
+        <li><span aria-hidden>👥</span><strong>Join or start a group</strong></li>
+        <li><span aria-hidden>📝</span><strong>Write your wishlist</strong></li>
+        <li><span aria-hidden>🎲</span><strong>Names are drawn</strong></li>
+        <li><span aria-hidden>🎁</span><strong>Buy, give, reveal</strong></li>
+      </ol>
+
+      <Topic icon="👋" title="Getting started">
+        <ul>
+          <li>Log in with your work Google account. There is no password to remember.</li>
+          <li>
+            The first time, set up your profile: your name, <strong>the country you’re based in</strong> (required, so
+            groups can be found by country), your team if you like, and an avatar.
+          </li>
+          <li>You can change any of it later under your name (top right) → <strong>Profile &amp; wishlist</strong>.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="✨" title="Finding and joining a group">
+        <ul>
+          <li>The <strong>Company</strong> page lists every group. Filter by stage, country or team, or search by name.</li>
+          <li><strong>Join group</strong>: the group is open to everyone, so you’re in straight away.</li>
+          <li><strong>Ask to join</strong>: the organiser gets your request and accepts or declines it. You’ll get an update either way, and you can cancel a request while it’s waiting.</li>
+          <li><strong>Invite link</strong>: if someone sends you a link, open it and tap <strong>Join</strong>.</li>
+          <li>Groups stop taking people once names are drawn, unless someone leaves (see <em>Leaving and re-draws</em>).</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="🎄" title="Starting your own group">
+        <ul>
+          <li>On the Company page, tap <strong>Start a group</strong>. Give it a name, the day you’ll swap gifts and a budget. Everything else is optional.</li>
+          <li><strong>Who can join</strong>: anyone straight from the Company page, or only people you invite or approve.</li>
+          <li><strong>When matches are shown</strong>: everyone can see who gifted whom once they’ve unwrapped their own, or only when the exchange closes.</li>
+          <li>You can also set a sign-up deadline, a size limit and a date for the automatic draw. Change details any time before the draw with <strong>Edit details</strong>.</li>
+          <li>You can sit out of the draw and just organise: untick <strong>I’m taking part in the draw</strong> in Organiser tools.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="🔗" title="Inviting people">
+        <ul>
+          <li>Anyone in a group can share its invite link: tap <strong>Share invite link</strong> at the top of the group.</li>
+          <li>People with the link still need to log in with a work account to join.</li>
+          <li>Organisers can make a new link (the old one stops working) or turn the link off in <strong>Organiser tools</strong>.</li>
+          {config.emailEnabled ? <li>Organisers can also invite people by email. Each email gets a single-use link.</li> : null}
+          <li>Requests to join appear at the top of the group for organisers, with <strong>Accept</strong> and <strong>Decline</strong>.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="📝" title="Your wishlist">
+        <ul>
+          <li>Add ideas, sizes, things you love and things to avoid under <strong>Profile &amp; wishlist</strong>.</li>
+          <li>Only the person who draws you sees it, and only after the draw. One wishlist works for all your groups.</li>
+          <li>You can update it any time, even after the draw: your Secret Santa always sees the latest version.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="🚫" title="Exclusions (before the draw)">
+        <ul>
+          <li>Organisers can stop certain people drawing each other: couples, people who share a desk, last year’s pairs.</li>
+          <li>Open the group and use <strong>Set exclusions</strong> in the draw card. Choose “both ways” for couples.</li>
+          <li>Set them <strong>before</strong> the draw. If the exclusions make a draw impossible, you’ll be told and nothing changes.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="🎲" title="Drawing names">
+        <ul>
+          <li>A draw needs at least 3 people taking part.</li>
+          <li>Organisers either tap <strong>Draw names now</strong> or pick a date for it to happen automatically.</li>
+          <li>Everyone is matched at random, and nobody draws themselves. Not even the organiser can see who has whom.</li>
+          <li>Everyone gets an update in <strong>Updates</strong> when it’s done.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="🎁" title="Gifts and the big reveal">
+        <ul>
+          <li>Open the group and tap to <strong>unwrap your match</strong>. Do it somewhere private!</li>
+          <li>You’ll see their wishlist, the budget and the exchange date.</li>
+          <li>Tick <strong>I’ve got the gift</strong> and <strong>I’ve handed it over</strong> as you go, and <strong>I received my gift</strong> when yours arrives. The group only sees counts, never who did what.</li>
+          <li>Organisers can send a reminder to people who haven’t given yet, without seeing who they are.</li>
+          <li>When everyone has their gift, or a week after the exchange date, the group closes and everyone sees who gifted whom.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="🔁" title="Leaving and re-draws">
+        <ul>
+          <li>You can leave a group from the bottom of its page, before or after the draw.</li>
+          <li>Leaving after the draw breaks the chain, so the organiser re-runs the draw and everyone gets a new match.</li>
+          <li>Until the re-draw, the group takes new people again: share the link or accept requests to fill the gap, then re-draw.</li>
+          <li>Organisers can also remove someone (the ⋯ next to their name), with the same effect.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="🗑️" title="Cancelling or deleting a group">
+        <ul>
+          <li>Organisers find both at the bottom of <strong>Organiser tools</strong>.</li>
+          <li><strong>Cancel</strong> stops the exchange. The group stays visible to members, marked as cancelled.</li>
+          <li><strong>Delete</strong> removes the group, its members and pairings for everyone, for good. Members get an update.</li>
+          <li>If the last member leaves, the group is cancelled automatically.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="🔒" title="Privacy">
+        <ul>
+          <li>Your wishlist is only shown to your Secret Santa. Pairings are never shown to organisers.</li>
+          <li>Your email address isn’t stored, only a scrambled fingerprint of it to recognise you next time.</li>
+          <li>Download or delete your data any time under <strong>Devices &amp; privacy</strong>.</li>
+          <li>Read the full <Link to="/privacy">privacy notice</Link>.</li>
+        </ul>
+      </Topic>
+
+      <p className="muted">Still stuck? Ask your group’s organiser, or whoever runs Secret Santa{org}.</p>
+    </div>
+  );
+}
+
+function Topic({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
+  return (
+    <details className="help-topic" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && track('help_topic_opened', { topic: title })}>
+      <summary><span aria-hidden>{icon}</span> {title}</summary>
+      <div className="help-body">{children}</div>
+    </details>
+  );
+}

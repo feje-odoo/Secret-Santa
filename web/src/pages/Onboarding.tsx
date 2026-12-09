@@ -4,7 +4,8 @@ import { track } from '../analytics';
 import { returnTo, useAuth, useMe } from '../auth';
 import { AvatarPicker, type AvatarChoice } from '../components/AvatarPicker';
 import { config } from '../config';
-import { guessCountry, tidyCountry } from '../format';
+import { CountryList } from '../countries';
+import { tidyCountry } from '../format';
 import { Link, navigate } from '../router';
 import { Button, Field, useToast } from '../ui';
 import { SUGGESTED_NAME_KEY } from './SignIn';
@@ -18,7 +19,9 @@ export function Onboarding() {
   // Suggest the name Google gave us at sign-in (kept in this tab only until
   // the person confirms it here).
   const [name, setName] = useState(() => me.display_name || sessionStorage.getItem(SUGGESTED_NAME_KEY) || '');
-  const [country, setCountry] = useState(() => me.country ?? guessCountry());
+  // No guess: everyone picks their own country.
+  const [country, setCountry] = useState(me.country ?? '');
+  const [countryError, setCountryError] = useState<string | null>(null);
   const [department, setDepartment] = useState(me.department ?? '');
   const [avatar, setAvatar] = useState<AvatarChoice>({
     emoji: me.avatar_emoji ?? null, bg: me.avatar_bg ?? null, sticker: me.avatar_sticker ?? null,
@@ -31,10 +34,15 @@ export function Onboarding() {
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return setError('Choose the name colleagues will see.');
+    if (!tidyCountry(country)) {
+      setCountryError('Add the country you’re based in.');
+      document.getElementById('country')?.focus();
+      return;
+    }
     const profile = {
       display_name: name.trim(),
       department: department.trim() || null,
-      country: tidyCountry(country) || null,
+      country: tidyCountry(country),
       avatar_emoji: avatar.emoji,
       avatar_bg: avatar.bg,
       avatar_sticker: avatar.sticker,
@@ -73,9 +81,10 @@ export function Onboarding() {
           <input id="name" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} maxLength={60} autoComplete="name" required />
         </Field>
         <div className="form-row">
-          <Field id="country" label="Country" hint="Where you’re based. Groups can be found by country.">
-            <input id="country" value={country} onChange={(e) => setCountry(e.target.value)} onBlur={() => setCountry(tidyCountry(country))}
-              maxLength={60} autoComplete="country-name" placeholder="e.g. Belgium" />
+          <Field id="country" label="Country" hint="Where you’re based. Groups can be found by country." error={countryError}>
+            <input id="country" value={country} onChange={(e) => { setCountry(e.target.value); setCountryError(null); }} onBlur={() => setCountry(tidyCountry(country))}
+              maxLength={60} autoComplete="off" list="countries" placeholder="Start typing your country" aria-required="true" />
+            <CountryList />
           </Field>
           <Field id="dept" label="Team (optional)" hint="e.g. Sales, R&D, Marketing">
             <input id="dept" value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={60} />

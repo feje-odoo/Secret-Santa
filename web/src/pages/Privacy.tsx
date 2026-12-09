@@ -17,7 +17,7 @@ export function Privacy() {
           the name Google sends unless you choose it as your display name. We never get your Google password or access to
           your mailbox, calendar or files. That is also why this app cannot email you.
         </li>
-        <li><strong>Your display name, optional team and avatar.</strong> Shown to people in your groups.</li>
+        <li><strong>Your display name, country, optional team and avatar.</strong> Shown to people in your groups; your country also counts towards the company-wide totals.</li>
         <li><strong>Your wishlist and gift preferences.</strong> Shown only to the person who draws you.</li>
         <li><strong>Your groups, draw results and gift status.</strong> Needed to run the exchange.</li>
         <li>

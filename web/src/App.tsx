@@ -6,6 +6,7 @@ import { Admin } from './pages/Admin';
 import { DashboardPage } from './pages/Dashboard';
 import { GroupForm } from './pages/GroupForm';
 import { GroupPage } from './pages/Group';
+import { Help } from './pages/Help';
 import { Home } from './pages/Home';
 import { Join } from './pages/Join';
 import { Landing } from './pages/Landing';
@@ -44,12 +45,14 @@ export function App() {
 
   if (auth.status === 'signed_out') {
     if (path === '/privacy') return <Shell bare><Privacy /></Shell>;
+    if (path === '/help') return <Shell bare><Help /></Shell>;
     if (path === '/signin' || isJoin) return <Shell bare><SignIn /></Shell>;
     return <Shell bare><Landing /></Shell>;
   }
 
   if (!auth.me.onboarded) {
     if (path === '/privacy') return <Shell bare><Privacy /></Shell>;
+    if (path === '/help') return <Shell bare><Help /></Shell>;
     return <Shell bare><Onboarding /></Shell>;
   }
 
@@ -70,6 +73,7 @@ function route(path: string) {
   if (path === '/notifications') return <Notifications />;
   if (path === '/admin') return <Admin />;
   if (path === '/privacy') return <Privacy />;
+  if (path === '/help') return <Help />;
   return <NotFound />;
 }
 
@@ -84,8 +88,12 @@ function Shell({ children, bare }: { children: React.ReactNode; bare?: boolean }
       <footer className="footer">
         <span>{config.appName}</span>
         <span aria-hidden>·</span>
+        <a href="#/help">How it works</a>
+        <span aria-hidden>·</span>
         <a href="#/privacy">Privacy</a>
       </footer>
+      {/* Help, tucked in the corner of every page. */}
+      <a href="#/help" className="help-fab" aria-label="How it works" title="How it works">?</a>
     </div>
   );
 }

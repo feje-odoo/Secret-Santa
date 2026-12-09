@@ -50,6 +50,8 @@ Server events are recorded inside the database function that performed the actio
 | `group_joined` | server | `via` (link/email/open/request) | Someone joins a group |
 | `join_requested` | server | — | Someone asks to join a group from the company page |
 | `join_request_decided` | server | `approved` | An organiser accepts or declines a request |
+| `group_left` | server | — | Someone leaves a group (before or after the draw) |
+| `group_deleted` | server | `status` (stage it was at) | An organiser deletes a group |
 | `draw_completed` | server | `size`, `method`, `redraw`, `exclusions`, `trigger` (manual/schedule) | Draw succeeds |
 | `reveal_viewed` | server | — | First unwrap of your match |
 | `gift_marked_purchased` | server | `implied` (if skipped straight to given) | Marked bought |
@@ -59,6 +61,7 @@ Server events are recorded inside the database function that performed the actio
 | `dashboard_viewed` | server | `in_a_group` | Company page opened (home after sign-in) |
 | `dashboard_filtered` | client | `filter` (search/stage/country/department), `value` (search text and country names never sent) | Company page filter used |
 | `onboarding_viewed`, `privacy_viewed`, `pulse_dismissed` | client | — | Screen viewed / pulse skipped |
+| `help_viewed` / `help_topic_opened` | client | — / `topic` | How it works page opened / a topic expanded |
 | `profile_preferences_saved` | client | `has_wishlist`, `remote` | Profile saved |
 
 Adding an event: add it to the relevant function (server) or the allow-list in `public.track` (client), add it to the funnel list in `admin_analytics` if it's a funnel step, and update this table.

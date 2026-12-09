@@ -75,6 +75,14 @@ export function rpcNow<T = any>(fn: string, args: Record<string, unknown> = {}):
   return post<T>(`${config.supabaseUrl}/rest/v1/rpc/${fn}`, { p_session: session.get(), ...args });
 }
 
+/**
+ * Run a group action and get the group back as it now looks, in one round
+ * trip. `view` is null when the caller can no longer see the group.
+ */
+export async function groupDo<R = any>(action: string, args: Record<string, unknown> = {}): Promise<{ result: R; view: GroupDetail | null }> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return rpc('group_do', { p_fn: action, p_args: args });
+}
+
 /** Call a database function that does not need a session. */
 export function rpcPublic<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   return post<T>(`${config.supabaseUrl}/rest/v1/rpc/${fn}`, args);
@@ -106,6 +114,8 @@ export type Me = Person & {
   onboarded: boolean;
   created_at: string;
   unread_notifications: number;
+  /** Has written a wishlist or things they like. */
+  has_wishlist?: boolean;
 };
 
 export type GroupStatus = 'open' | 'drawn' | 'completed' | 'cancelled';
@@ -168,7 +178,7 @@ export type GroupDetail = {
     completed_at: string | null;
     invite_token: string | null;
   };
-  me: { role: 'organiser' | 'member'; participating: boolean };
+  me: { role: 'organiser' | 'member'; participating: boolean; has_wishlist?: boolean };
   members: Member[];
   /** Before the draw: how many are taking part, and how many have a wishlist. */
   readiness: { participants: number; with_wishlist: number };

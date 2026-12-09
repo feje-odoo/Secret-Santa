@@ -62,6 +62,7 @@ export function Nav() {
             <div className="menu-list" role="menu">
               <a role="menuitem" href="#/profile">Profile &amp; wishlist</a>
               <a role="menuitem" href="#/settings">Devices &amp; privacy</a>
+              <a role="menuitem" href="#/help">How it works</a>
               {me.is_admin ? <a role="menuitem" href="#/admin">Admin</a> : null}
               <button role="menuitem" onClick={async () => { await signOut(); navigate('/'); }}>Sign out</button>
             </div>

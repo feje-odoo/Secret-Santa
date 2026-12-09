@@ -3,7 +3,7 @@
 // The profile is cached on the device, so the app opens at once and checks
 // the session in the background.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ApiError, onUnauthorised, rpc, session, type Me } from './api';
+import { ApiError, onUnauthorised, rpc, rpcNow, session, type Me } from './api';
 import { meCache, pageCache } from './cache';
 import { deviceLabel, deviceType } from './device';
 
@@ -97,7 +97,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn(me);
       },
       signOut: async () => {
-        await rpc('session_revoke', { p_session_id: null }).catch(() => undefined);
+        // Revoke in the background: the token is read before it is forgotten,
+        // so signing out is instant and the server still drops the session.
+        rpcNow('session_revoke', { p_session_id: null }).catch(() => undefined);
         forget();
         setState({ status: 'signed_out', me: null });
       },

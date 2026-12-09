@@ -10,7 +10,9 @@ export type ClientEvent =
   | 'privacy_viewed'
   | 'pulse_dismissed'
   | 'onboarding_viewed'
-  | 'profile_preferences_saved';
+  | 'profile_preferences_saved'
+  | 'help_viewed'
+  | 'help_topic_opened';
 
 export function track(name: ClientEvent, props: Record<string, string | number | boolean> = {}) {
   if (!session.get()) return;

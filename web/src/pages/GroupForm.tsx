@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { rpc, type GroupDetail, type RevealMode } from '../api';
+import { groupDo, rpc, type GroupDetail, type RevealMode } from '../api';
 import { useMe } from '../auth';
 import { pageCache } from '../cache';
+import { CountryList } from '../countries';
 import { config } from '../config';
 import { tidyCountry, todayIso } from '../format';
 import { Link, navigate } from '../router';
@@ -30,7 +31,7 @@ export function GroupForm({ groupId }: { groupId?: string }) {
   const editing = Boolean(groupId);
   const toast = useToast();
   const me = useMe();
-  const existing = useLoad(async () => (groupId ? rpc<GroupDetail>('group_get', { p_group: groupId }) : null), [groupId]);
+  const existing = useLoad(async () => (groupId ? rpc<GroupDetail>('group_get', { p_group: groupId }) : null), [groupId], groupId ? `group:${groupId}` : undefined);
   const [form, setForm] = useState<Form>(() => blank(me.country ?? ''));
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -63,13 +64,17 @@ export function GroupForm({ groupId }: { groupId?: string }) {
     pageCache.drop('groups_mine');
     pageCache.drop('dashboard');
     try {
+      // One round trip: the answer carries the group as it now looks, so the
+      // group page opens straight away without loading it again.
       if (editing) {
-        await rpc('group_update', { p_group: groupId, p_data: data });
+        const { view } = await groupDo('group_update', { p_group: groupId, p_data: data });
+        if (view) pageCache.set(`group:${groupId}`, view);
         toast('Group updated', 'success');
         navigate(`/g/${groupId}`);
       } else {
-        const res = await rpc<{ id: string }>('group_create', { p_data: { ...data, organiser_participating } });
-        navigate(`/g/${res.id}`);
+        const { result, view } = await groupDo<{ id: string }>('group_create', { p_data: { ...data, organiser_participating } });
+        if (view) pageCache.set(`group:${result.id}`, view);
+        navigate(`/g/${result.id}`);
       }
     } catch (err) {
       setError(errorText(err));
@@ -125,7 +130,8 @@ export function GroupForm({ groupId }: { groupId?: string }) {
 
         <div className="form-row">
           <Field id="g-country" label="Country" hint="Helps people find groups near them.">
-            <input id="g-country" value={form.country} onChange={(e) => set('country', e.target.value)} onBlur={() => set('country', tidyCountry(form.country))} maxLength={60} placeholder="e.g. Belgium" autoComplete="country-name" />
+            <input id="g-country" value={form.country} onChange={(e) => set('country', e.target.value)} onBlur={() => set('country', tidyCountry(form.country))} maxLength={60} placeholder="Start typing a country" autoComplete="off" list="countries" />
+            <CountryList />
           </Field>
           <Field id="g-dept" label="Team (optional)" hint="Lets people filter by team.">
             <input id="g-dept" value={form.department} onChange={(e) => set('department', e.target.value)} maxLength={60} placeholder="e.g. Sales" />

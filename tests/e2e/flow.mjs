@@ -60,7 +60,14 @@ async function signIn(p, startUrl = APP) {
     const field = page.getByRole('textbox', { name: 'Your name' });
     if ((await field.inputValue()) !== `${p.name} (from Google)`) throw new Error('Google name was not suggested');
     await field.fill(p.name);
-    await page.getByRole('textbox', { name: 'Country' }).fill(p.country);
+    // Country is required and never guessed.
+    const countryBox = page.getByRole('combobox', { name: 'Country' });
+    if ((await countryBox.inputValue()) !== '') throw new Error('country should start empty');
+    if (p.name === 'Olive') {
+      await page.getByRole('button', { name: /let’s go/i }).click();
+      await page.getByText(/add the country you’re based in/i).waitFor();
+    }
+    await countryBox.fill(p.country);
     await page.getByRole('textbox', { name: /^team/i }).fill(p.dept);
     await page.getByRole('tab', { name: 'Festive' }).click();
     await page.getByRole('button', { name: '🎅' }).first().click();
@@ -110,8 +117,13 @@ try {
   await olive.page.getByLabel('Team (optional)').fill('Sales');
   if ((await olive.page.getByLabel('Country').inputValue()) !== 'Belgium') throw new Error('group country should default to mine');
   await shot(olive.page, '03-create-group');
+  let t0 = Date.now();
   await olive.page.getByRole('button', { name: /create group/i }).click();
   await olive.page.getByRole('heading', { name: 'Sales Team Elves' }).waitFor();
+  // The group arrives with the create answer: no spinner, no second load.
+  await olive.page.getByLabel('Invite link').waitFor();
+  if (Date.now() - t0 > 1500) throw new Error(`creating a group took ${Date.now() - t0} ms`);
+  if (await olive.page.locator('.spinner').count()) throw new Error('group page showed a spinner after create');
   const invite = await olive.page.getByLabel('Invite link').inputValue();
   await shot(olive.page, '04-group-open');
   step(`group created, invite ${invite.slice(0, 50)}…`);
@@ -131,6 +143,13 @@ try {
     step(`${m.name} joined`);
   }
 
+  // Members are nudged to write a wishlist, and anyone can share the link.
+  const tom = members[2];
+  await tom.page.locator('.wish-nudge').waitFor();
+  await tom.page.getByRole('button', { name: /share invite link/i }).waitFor();
+  await shot(tom.page, '05a-member-nudge');
+  step('wishlist nudge and share link shown to members');
+
   // Sam fills in a wishlist on mobile.
   const sam = members[0];
   await sam.page.goto(`${APP}#/profile`);
@@ -139,13 +158,28 @@ try {
   await sam.page.getByLabel('Please avoid').fill('Nuts');
   await sam.page.getByRole('button', { name: /save wishlist/i }).click();
   await sam.page.getByText(/wishlist saved/i).waitFor();
-  step('wishlist saved');
+  await sam.page.goto(`${APP}#/groups`);
+  await sam.page.goto(invite);
+  await sam.page.getByRole('link', { name: /open the group/i }).click();
+  await sam.page.getByRole('heading', { name: 'Sales Team Elves' }).waitFor();
+  if (await sam.page.locator('.wish-nudge').count()) throw new Error('wishlist nudge still shown after saving one');
+  step('wishlist saved, nudge gone');
 
   // --- Draw ------------------------------------------------------------------
   await olive.page.reload();
   await olive.page.getByText(/4 taking part/).first().waitFor();
   await olive.page.getByText(/1 of 4 added a wishlist/).waitFor();
+  // Exclusions are front and centre before the draw.
+  await olive.page.getByRole('button', { name: 'Set exclusions' }).click();
+  const exDialog = olive.page.getByRole('dialog');
+  await exDialog.getByLabel('Person').selectOption({ label: 'Sam' });
+  await exDialog.getByLabel('shouldn’t gift').selectOption({ label: 'Tom' });
+  await exDialog.getByRole('button', { name: 'Add exclusion' }).click();
+  await exDialog.getByText(/Sam ↛ Tom/).waitFor();
+  await exDialog.getByRole('button', { name: 'Done' }).click();
+  await olive.page.locator('.exclusion-chips').getByText(/Sam/).waitFor();
   await shot(olive.page, '05b-draw-planner');
+  step('exclusion set before the draw');
   await olive.page.getByRole('button', { name: /draw names now/i }).click();
   await olive.page.getByRole('dialog').getByRole('button', { name: 'Draw names' }).click();
   await olive.page.getByRole('heading', { name: /you’re gifting|the names are drawn/i }).first().waitFor();
@@ -243,6 +277,64 @@ try {
   await vera.page.getByRole('heading', { name: /names are drawn on/i }).waitFor();
   await shot(vera.page, '11e-member-waiting');
   step('request to join approved by the organiser');
+
+  // --- Leaving after the draw, filling the gap, re-draw, delete -------------
+  await tom.page.goto(`${APP}#/groups/new`);
+  await tom.page.getByLabel('Group name').fill('Ghent Gift Gang');
+  await tom.page.getByLabel('Exchange date').fill(exchange);
+  await tom.page.getByRole('button', { name: /create group/i }).click();
+  await tom.page.getByRole('heading', { name: 'Ghent Gift Gang' }).waitFor();
+  const ghentInvite = await tom.page.getByLabel('Invite link', { exact: true }).inputValue();
+  for (const p of [olive, sam, vera]) {
+    await p.page.goto(ghentInvite);
+    await p.page.getByRole('button', { name: /join ghent gift gang/i }).click();
+    await p.page.getByRole('heading', { name: /^People/ }).waitFor();
+  }
+  await tom.page.reload();
+  await tom.page.getByRole('button', { name: /draw names now/i }).click();
+  await tom.page.getByRole('dialog').getByRole('button', { name: 'Draw names' }).click();
+  await tom.page.getByRole('heading', { name: /you’re gifting|the names are drawn/i }).first().waitFor();
+
+  await vera.page.reload();
+  await vera.page.getByRole('button', { name: 'Leave group' }).first().click();
+  await vera.page.getByRole('dialog').getByText(/re-run the draw/i).waitFor();
+  await vera.page.getByRole('dialog').getByRole('button', { name: 'Leave group' }).click();
+  await vera.page.getByRole('heading', { name: /my groups/i }).first().waitFor();
+  step('member left after the draw');
+
+  const newbie = await person('Nina', { dept: 'Ops', country: 'Belgium' });
+  await signIn(newbie, ghentInvite);
+  await newbie.page.getByText(/a spot opened up/i).waitFor();
+  await shot(newbie.page, '14-join-during-redraw');
+  await newbie.page.getByRole('button', { name: /join ghent gift gang/i }).click();
+  await newbie.page.getByRole('heading', { name: /^People/ }).waitFor();
+  step('new person joined before the re-draw');
+
+  await tom.page.reload();
+  await tom.page.getByRole('heading', { name: 'Fill the gap' }).waitFor();
+  await shot(tom.page, '15-redraw-needed');
+  await tom.page.getByRole('button', { name: 'Re-run the draw' }).first().click();
+  await tom.page.getByRole('dialog').getByRole('button', { name: 'Re-run the draw' }).click();
+  await tom.page.getByText(/draw re-run/i).first().waitFor();
+  step('re-draw includes the newcomer');
+
+  await tom.page.getByRole('button', { name: 'Delete group' }).click();
+  const del = tom.page.getByRole('dialog');
+  await del.getByRole('textbox').fill('delete');
+  await shot(tom.page, '16-delete-group');
+  await del.getByRole('button', { name: 'Delete for everyone' }).click();
+  await tom.page.getByText(/“Ghent Gift Gang” deleted/).waitFor();
+  await olive.page.goto(`${APP}#/notifications`);
+  await olive.page.getByText(/"Ghent Gift Gang" was deleted by its organiser/).waitFor();
+  step('group deleted, members told');
+
+  // --- Help --------------------------------------------------------------------
+  await olive.page.getByRole('link', { name: 'How it works' }).last().click();
+  await olive.page.getByRole('heading', { name: 'How it works' }).waitFor();
+  await olive.page.locator('summary', { hasText: 'Leaving and re-draws' }).click();
+  await olive.page.getByText(/the group takes new people again/i).waitFor();
+  await shot(olive.page, '17-help');
+  step('help page');
 
   // --- Admin -----------------------------------------------------------------
   const admin = await person('Ada', { admin: true, dept: 'People' });

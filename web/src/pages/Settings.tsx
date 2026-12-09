@@ -22,7 +22,7 @@ export function Settings() {
     try {
       await rpc('session_revoke', { p_session_id: d.id });
       toast(`Signed out ${d.device_label}`, 'success');
-      devices.reload();
+      if (devices.data) devices.setData(devices.data.filter((x) => x.id !== d.id));
     } catch (e) {
       toast(errorText(e), 'error');
     } finally {
