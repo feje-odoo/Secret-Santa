@@ -126,7 +126,7 @@ export function Help() {
         <ul>
           <li>Your wishlist is only shown to your Secret Santa. Pairings are never shown to organisers.</li>
           <li>Your email address isn’t stored, only a scrambled fingerprint of it to recognise you next time.</li>
-          <li>Download or delete your data any time under <strong>Devices &amp; privacy</strong>.</li>
+          <li>Delete your data any time at the bottom of <strong>Profile &amp; wishlist</strong>, or download or delete it under <strong>Devices &amp; privacy</strong>.</li>
           <li>Read the full <Link to="/privacy">privacy notice</Link>.</li>
         </ul>
       </Topic>

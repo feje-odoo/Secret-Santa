@@ -3,9 +3,10 @@ import { rpc, type Device, type Me } from '../api';
 import { useAuth, useMe } from '../auth';
 import { relativeTime } from '../format';
 import { safariStayHint } from '../device';
+import { DeleteMyData } from '../components/DeleteMyData';
 import { ListSkeleton } from '../components/Skeleton';
 import { navigate } from '../router';
-import { Button, Dialog, Field, LoadError, Notice, PageHeader, errorText, useLoad, useToast } from '../ui';
+import { Button, LoadError, Notice, PageHeader, errorText, useLoad, useToast } from '../ui';
 
 export function Settings() {
   const me = useMe();
@@ -13,9 +14,6 @@ export function Settings() {
   const toast = useToast();
   const devices = useLoad(() => rpc<Device[]>('sessions_list'));
   const [busy, setBusy] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [confirm, setConfirm] = useState('');
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   async function revoke(d: Device) {
     if (d.is_current) return auth.signOut().then(() => navigate('/'));
@@ -71,20 +69,6 @@ export function Settings() {
     }
   }
 
-  async function deleteAll() {
-    setBusy('delete');
-    setDeleteError(null);
-    try {
-      await rpc('my_data_delete', { p_confirm: confirm });
-      auth.signedOutElsewhere();
-      navigate('/');
-      toast('Your data has been deleted. Take care!', 'success');
-    } catch (e) {
-      setDeleteError(errorText(e));
-      setBusy(null);
-    }
-  }
-
   const stayHint = safariStayHint();
 
   return (
@@ -130,26 +114,10 @@ export function Settings() {
         <p className="muted">Download everything the app holds about you, or delete it all for good.</p>
         <div className="row">
           <Button variant="secondary" onClick={exportData} loading={busy === 'export'}>Download my data</Button>
-          <Button variant="danger" onClick={() => setDeleting(true)}>Delete my data</Button>
+          <DeleteMyData />
         </div>
       </section>
 
-      <Dialog open={deleting} onClose={() => { setDeleting(false); setConfirm(''); setDeleteError(null); }} title="Delete all your data?">
-        <p>This permanently removes your profile, wishlist, groups, gift status, devices and analytics record.</p>
-        <ul className="checklist small">
-          <li>Groups you’re in before the draw simply lose you as a member.</li>
-          <li>If a draw already happened, the organiser is asked to re-run it. They won’t be told it was you.</li>
-          <li>Company-wide totals that were already counted stay as anonymous numbers.</li>
-        </ul>
-        <p>You can sign in again later as a brand-new user.</p>
-        <Field id="confirm-delete" label={<>Type <strong>DELETE</strong> to confirm</>} error={deleteError}>
-          <input id="confirm-delete" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
-        </Field>
-        <div className="row">
-          <Button variant="danger" disabled={confirm !== 'DELETE'} loading={busy === 'delete'} onClick={deleteAll}>Delete everything</Button>
-          <Button variant="ghost" onClick={() => setDeleting(false)}>Keep my data</Button>
-        </div>
-      </Dialog>
       {me.is_admin ? <Notice kind="info">You’re a platform admin. Admin tools are in the menu.</Notice> : null}
     </div>
   );

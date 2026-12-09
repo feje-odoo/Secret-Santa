@@ -158,6 +158,11 @@ try {
   await sam.page.getByLabel('Please avoid').fill('Nuts');
   await sam.page.getByRole('button', { name: /save wishlist/i }).click();
   await sam.page.getByText(/wishlist saved/i).waitFor();
+  // "Delete my data" is on the profile too, behind a typed confirmation.
+  await sam.page.getByRole('button', { name: 'Delete my data' }).click();
+  const delMine = sam.page.getByRole('dialog');
+  if (await delMine.getByRole('button', { name: 'Delete everything' }).isEnabled()) throw new Error('delete enabled before typing DELETE');
+  await delMine.getByRole('button', { name: 'Keep my data' }).click();
   await sam.page.goto(`${APP}#/groups`);
   await sam.page.goto(invite);
   await sam.page.getByRole('link', { name: /open the group/i }).click();
@@ -343,6 +348,14 @@ try {
   await olive.page.goto(`${APP}#/notifications`);
   await olive.page.getByText(/"Ghent Gift Gang" was deleted by its organiser/).waitFor();
   step('group deleted, members told');
+
+  await newbie.page.goto(`${APP}#/profile`);
+  await newbie.page.getByRole('button', { name: 'Delete my data' }).click();
+  await newbie.page.getByRole('dialog').getByRole('textbox').fill('DELETE');
+  await shot(newbie.page, '16b-delete-my-data');
+  await newbie.page.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click();
+  await newbie.page.getByText(/your data has been deleted/i).waitFor();
+  step('delete my data from the profile');
 
   // --- Help --------------------------------------------------------------------
   await olive.page.getByRole('link', { name: 'How it works' }).last().click();

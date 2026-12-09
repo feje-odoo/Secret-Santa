@@ -33,7 +33,7 @@ Every admin action is written to `app.audit_log` (actor, action, target ID; no p
 | "Google won't let me in." | "Use your company Workspace account" means they picked a personal Google account: use the account chooser to switch. "Access blocked" means the Workspace admin restricts outside apps (see SETUP.md step 2). `redirect_uri_mismatch` means the site address in Google Cloud doesn't match exactly. |
 | "I lost my phone." | They can sign out other devices from **Settings → Your devices**, or an admin can **Sign out all devices**. |
 | "Someone left after the draw." | The organiser sees a banner and can re-draw. Re-drawing replaces all pairings, so they should tell the group. |
-| "Delete my data." | **Settings → Delete my data**, or an admin deletes the account. |
+| "Delete my data." | **Profile → Delete my data** or **Settings → Delete my data**, or an admin deletes the account. |
 | "What do you store about me?" | **Settings → Download my data** exports everything linked to them. The Privacy page lists it in plain language. |
 | Leaver / HR request | Admin → Accounts → Delete data (or Deactivate if they might return). |
 

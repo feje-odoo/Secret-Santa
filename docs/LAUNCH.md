@@ -55,7 +55,7 @@ Short message for Slack/Teams/newsletter:
 
 **What do you store about me?** A scrambled version of your email (we can't turn it back), the name and wishlist you enter, your groups and gift progress, and anonymous usage counts you can switch off. **Settings → Download my data** shows all of it.
 
-**How do I delete everything?** **Settings → Delete my data**. It's immediate and includes analytics.
+**How do I delete everything?** **Profile → Delete my data** (also under **Settings**). It's immediate and includes analytics.
 
 **Do I get emails?** No. Everything is shown in the app, under Updates.
 

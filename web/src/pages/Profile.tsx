@@ -4,8 +4,10 @@ import { track } from '../analytics';
 import { useAuth, useMe } from '../auth';
 import { AvatarPicker, type AvatarChoice } from '../components/AvatarPicker';
 import { CountrySelect, canonicalCountry } from '../countries';
+import { DeleteMyData } from '../components/DeleteMyData';
 import { CardSkeleton } from '../components/Skeleton';
 import { tidyCountry } from '../format';
+import { Link } from '../router';
 import { Button, Field, LoadError, PageHeader, errorText, useLoad, useToast } from '../ui';
 
 export function Profile() {
@@ -125,6 +127,17 @@ export function Profile() {
           <Button type="submit" loading={busy === 'prefs'}>Save wishlist</Button>
         </form>
       )}
+
+      <section className="card">
+        <h2>Delete my data</h2>
+        <p className="muted">
+          Remove your profile, wishlist, group memberships and everything else the app holds about you, for good. You can
+          also <Link to="/settings">download a copy</Link> first.
+        </p>
+        <div className="row">
+          <DeleteMyData id="profile-confirm-delete" />
+        </div>
+      </section>
     </div>
   );
 }
