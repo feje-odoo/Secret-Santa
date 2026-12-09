@@ -43,6 +43,11 @@ export function Privacy() {
           shown to your group; a thank-you note is shown only to your Santa. Your guess at who your Santa is stays
           private; once pairings are revealed, the group sees only whether people guessed right.
         </li>
+        <li>
+          The people you’d love as your Santa are seen by nobody, and deleted when the group closes. Messages are only
+          between you and the other person in that conversation; your Santa’s name is hidden from you until the reveal.
+          Messages are deleted 30 days after the group closes, or straight away if the draw is redone.
+        </li>
         <li>Everyone at the company can see the dashboard: group names, sizes and progress counts, never people’s names. Private groups are left off it; only their members see them.</li>
         <li>Platform admins can hide groups and deactivate accounts. They cannot browse pairings through the app.</li>
       </ul>

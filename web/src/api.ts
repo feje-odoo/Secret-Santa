@@ -133,6 +133,8 @@ export type GroupSummary = {
   members: number;
   country: string | null;
   private?: boolean;
+  /** Unread chat messages in this group. */
+  unread_messages?: number;
   pending_requests: number;
   has_assignment: boolean;
   revealed: boolean;
@@ -209,6 +211,10 @@ export type GroupDetail = {
   guess?: { guessed_id: string | null; open: boolean; correct: boolean | null };
   /** How many have guessed; who got it right once pairings are visible. */
   guesses?: { made: number; correct: number | null; sherlocks: string[] | null };
+  /** My own preferred Santas (never anyone else's), while the draw can still use them. */
+  santa_wishes?: { max: number; mine: string[] };
+  /** Messages with the person I gift and with my Santa. */
+  chat?: { open: boolean; unread: { giftee: number; santa: number } };
   organiser?: {
     exclusions: { giver_id: string; receiver_id: string }[];
     invites_pending: number;
@@ -287,4 +293,15 @@ export type Device = {
   created_at: string;
   last_seen_at: string;
   is_current: boolean;
+};
+
+/** One conversation: with the person I gift ('giftee') or with my Santa ('santa'). */
+export type ChatWith = 'giftee' | 'santa';
+export type ChatThread = {
+  with: ChatWith;
+  can_send: boolean;
+  group: { id: string; name: string; emoji: string; status: GroupStatus };
+  /** The other person. Null for my Santa until the pairings are revealed. */
+  other: Person | null;
+  messages: { id: string; mine: boolean; body: string; at: string }[];
 };

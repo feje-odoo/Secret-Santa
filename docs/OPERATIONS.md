@@ -36,6 +36,7 @@ Every admin action is written to `app.audit_log` (actor, action, target ID; no p
 | "Delete my data." | **Profile → Delete my data** or **Settings → Delete my data**, or an admin deletes the account. |
 | "What do you store about me?" | **Settings → Download my data** exports everything linked to them. The Privacy page lists it in plain language. |
 | Leaver / HR request | Admin → Accounts → Delete data (or Deactivate if they might return). |
+| "Someone is sending me nasty messages." | They tap **Report** on the message, which hides it. Each report adds a `message_reported` line (group ID only, no text) to `app.audit_log`. If you need to act, the message text is in `app.messages` (`hidden_at` set): read it only with the reporter's consent, and deactivate the sender's account if needed. |
 
 ## Restore from backup
 

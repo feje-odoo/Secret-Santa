@@ -10,7 +10,7 @@ import { pages } from '../loaders';
 import { pageCache } from '../cache';
 import { budget, countdown, daysUntil, formatDate, relativeTime, todayIso } from '../format';
 import { Link, navigate } from '../router';
-import { GiftFeed, GiftNotesCard, GuessCard, GuessResults, ThanksReceived, WishLinks } from './GroupFun';
+import { GiftFeed, GiftNotesCard, GuessCard, GuessResults, MessagesCard, ThanksReceived, WishLinks, WishesCard } from './GroupFun';
 import {
   Avatar, Button, Dialog, LoadError, Notice, PersonAvatar, Ribbon, StatusPill, errorText, useLoad, useToast,
 } from '../ui';
@@ -113,9 +113,11 @@ function GroupView({ d, reload, run }: { d: GroupDetail; reload: () => Promise<v
           {isOrganiser && taking ? <RequestsCard d={d} run={run} /> : null}
           {g.status === 'open' && isOrganiser ? <DrawPlanner d={d} participants={participants} run={run} /> : null}
           {g.status === 'open' && !isOrganiser ? <WhatNext d={d} participants={participants} /> : null}
+          <WishesCard d={d} run={run} />
           {g.needs_redraw && isOrganiser ? <RedrawCard d={d} participants={participants} run={run} /> : null}
           {taking ? <InviteCard d={d} reload={reload} /> : null}
           {g.status === 'drawn' && !g.needs_redraw ? <DrawnStage d={d} run={run} /> : null}
+          {g.status === 'drawn' || g.status === 'completed' ? <MessagesCard d={d} /> : null}
           {g.status === 'completed' ? <CompletedStage d={d} run={run} /> : null}
           {(g.status === 'drawn' || g.status === 'completed') && d.progress.participants > 0 ? (
             <section className="card">

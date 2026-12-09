@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { GroupDetail } from '../api';
 import { linkSite } from '../links';
-import { Avatar, Button, errorText, useToast } from '../ui';
+import { Avatar, Button, PersonAvatar, errorText, useToast } from '../ui';
 import type { Run } from './Group';
 
 const first = (name: string) => name.split(' ')[0];
@@ -204,6 +204,104 @@ export function GuessResults({ d }: { d: GroupDetail }) {
           <span aria-hidden>🔍</span> Super sleuths: {all.sherlocks.join(', ')}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+/** Before the draw: name up to a third of the group you'd love as your Santa. Private, and only a nudge. */
+export function WishesCard({ d, run }: { d: GroupDetail; run: Run }) {
+  const toast = useToast();
+  const w = d.santa_wishes;
+  const saved = w?.mine ?? [];
+  const [picked, setPicked] = useState<string[]>(saved);
+  const [busy, setBusy] = useState(false);
+  const savedKey = [...saved].sort().join(',');
+  useEffect(() => setPicked(savedKey ? savedKey.split(',') : []), [savedKey]);
+  if (!w) return null;
+
+  const options = d.members.filter((m) => m.participating && !m.is_me);
+  if (options.length === 0) return null;
+  const changed = [...picked].sort().join(',') !== savedKey;
+  const full = picked.length >= w.max;
+
+  function toggle(id: string) {
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= w!.max ? p : [...p, id]));
+  }
+
+  async function save() {
+    setBusy(true);
+    try {
+      await run('santa_wishes_set', { p_users: picked }, (x) =>
+        x.santa_wishes ? { ...x, santa_wishes: { ...x.santa_wishes, mine: picked } } : x);
+      toast(picked.length ? 'Saved. Only you can see this.' : 'Cleared', 'success');
+    } catch (e) {
+      toast(errorText(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card wishes-card">
+      <h2>💝 Who would you love as your Santa?</h2>
+      <p className="muted">
+        Pick up to {w.max} {w.max === 1 ? 'person' : 'people'}. The draw gives them a slightly better chance of being
+        your Santa, but it stays random and nothing is promised. <strong>Nobody sees your picks</strong>, not even the organiser.
+      </p>
+      <ul className="wish-picks" role="group" aria-label="People you'd like as your Santa">
+        {options.map((m) => {
+          const on = picked.includes(m.id);
+          return (
+            <li key={m.id}>
+              <button type="button" className={`wish-pick${on ? ' on' : ''}`} aria-pressed={on} disabled={!on && full} onClick={() => toggle(m.id)}>
+                <PersonAvatar p={m} size="xs" /> {m.display_name}
+                {on ? <span aria-hidden> ✓</span> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="row">
+        <Button small variant="secondary" loading={busy} disabled={!changed} onClick={save}>Save my picks</Button>
+        <span className="small muted">{picked.length} of {w.max} picked</span>
+      </div>
+    </section>
+  );
+}
+
+/** After the draw: open the two conversations. */
+export function MessagesCard({ d }: { d: GroupDetail }) {
+  const c = d.chat;
+  if (!c) return null;
+  // Not before you've unwrapped: the link would give your match away.
+  const giftee = d.assignment?.revealed ? d.assignment.receiver : undefined;
+  const hasSanta = Boolean(d.my_gift);
+  if (!giftee && !hasSanta) return null;
+  const base = `#/g/${d.group.id}/chat`;
+  return (
+    <section className="card messages-card">
+      <h2>💬 Messages</h2>
+      <p className="muted small">
+        {c.open
+          ? 'Ask a question or drop a hint. Your Santa’s name stays hidden, and the person you gift never learns it’s you.'
+          : d.group.status === 'completed' ? 'The exchange is over: you can read your messages, not send new ones.' : 'Messages are paused while the draw is redone.'}
+      </p>
+      <div className="message-links">
+        {giftee ? (
+          <a className="message-link" href={`${base}/giftee`}>
+            <PersonAvatar p={giftee} size="sm" />
+            <span><strong>Message {giftee.display_name.split(' ')[0]}</strong><span className="muted small">They won’t know it’s you</span></span>
+            {c.unread.giftee ? <span className="unread-dot" aria-label={`${c.unread.giftee} unread`}>{c.unread.giftee}</span> : null}
+          </a>
+        ) : null}
+        {hasSanta ? (
+          <a className="message-link" href={`${base}/santa`}>
+            <span className="santa-mask" aria-hidden>🎅</span>
+            <span><strong>Message my Secret Santa</strong><span className="muted small">Their name stays a secret</span></span>
+            {c.unread.santa ? <span className="unread-dot" aria-label={`${c.unread.santa} unread`}>{c.unread.santa}</span> : null}
+          </a>
+        ) : null}
+      </div>
     </section>
   );
 }

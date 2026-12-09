@@ -6,6 +6,7 @@ import { session } from './api';
 import { pageFor, prefetch, warmUp } from './loaders';
 import { DashboardPage } from './pages/Dashboard';
 import { GroupForm } from './pages/GroupForm';
+import { ChatPage } from './pages/Chat';
 import { GroupPage } from './pages/Group';
 import { Help } from './pages/Help';
 import { Home } from './pages/Home';
@@ -89,6 +90,9 @@ function route(path: string) {
   if (path === '/groups') return <Home />;
   if (path === '/groups/new') return <GroupForm />;
   if ((p = match('/g/:id/edit', path))) return <GroupForm groupId={p.id} />;
+  if ((p = match('/g/:id/chat/:with', path)) && (p.with === 'giftee' || p.with === 'santa')) {
+    return <ChatPage key={`${p.id}-${p.with}`} groupId={p.id} with={p.with} />;
+  }
   if ((p = match('/g/:id', path))) return <GroupPage key={p.id} id={p.id} />;
   if ((p = match('/join/:kind/:token', path))) return <Join key={p.token} kind={p.kind} token={p.token} />;
   if (path === '/profile') return <Profile />;

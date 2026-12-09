@@ -61,6 +61,9 @@ Server events are recorded inside the database function that performed the actio
 | `gift_note_added` | server | — | Receiver first says what they got |
 | `thanks_sent` | server | — | Receiver first sends a thank-you note |
 | `santa_guessed` | server | — | A guess is made or changed |
+| `santa_wishes_set` | server | `count` | Someone saves their preferred Santas |
+| `chat_message_sent` | server | `to` (santa/giftee) | A chat message is sent |
+| `chat_message_reported` | server | — | A received message is reported |
 | `feedback_submitted` | server | `rating` | Pulse answered |
 | `dashboard_viewed` | server | `in_a_group` | Company page opened (home after sign-in) |
 | `dashboard_filtered` | client | `filter` (search/stage/country/department), `value` (search text and country names never sent) | Company page filter used |

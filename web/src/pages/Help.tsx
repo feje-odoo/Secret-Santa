@@ -86,6 +86,15 @@ export function Help() {
         </ul>
       </Topic>
 
+      <Topic icon="💝" title="Who you’d love as your Santa">
+        <ul>
+          <li>Before the draw, you can pick up to a third of the group as people you’d love to be your Secret Santa.</li>
+          <li>It’s a gentle nudge, not a promise: the draw stays random, and those people only get a slightly better chance. Exclusions always win.</li>
+          <li>Nobody sees your picks, not even the organiser. They’re deleted when the group closes.</li>
+          <li>Two friends picking each other won’t simply swap gifts. One of them may draw the other, but never both, so there’s still a surprise.</li>
+        </ul>
+      </Topic>
+
       <Topic icon="🎲" title="Drawing names">
         <ul>
           <li>A draw needs at least 3 people taking part.</li>
@@ -102,6 +111,15 @@ export function Help() {
           <li>Tick <strong>I’ve got the gift</strong> and <strong>I’ve handed it over</strong> as you go, and <strong>I received my gift</strong> when yours arrives. The group only sees counts, never who did what.</li>
           <li>Organisers can send a reminder to people who haven’t given yet, without seeing who they are.</li>
           <li>When everyone has their gift, or a week after the exchange date, the group closes and everyone sees who gifted whom.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="💬" title="Messages with your Santa">
+        <ul>
+          <li>After the draw, open the group and use <strong>Messages</strong>. You have two conversations: one with the person you gift, and one with your own Secret Santa.</li>
+          <li>The person you gift sees your messages as coming from “your Secret Santa”, never your name. Your Santa knows who you are, but you won’t learn who they are until the reveal.</li>
+          <li>Use it for sizes, allergies, hints or a bit of festive mischief. Messages show up in <strong>Updates</strong> and as a dot on the group.</li>
+          <li>Anything unkind can be reported, which hides it. Conversations are cleared if the draw is redone, become read-only when the group closes, and are deleted 30 days later.</li>
         </ul>
       </Topic>
 

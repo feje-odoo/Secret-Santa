@@ -367,10 +367,50 @@ try {
   await vera.page.locator('.gcard', { hasText: 'Ghent Gift Gang' }).getByText('🔒 Private · You’re in').waitFor();
   await shot(vera.page, '13c-private-member-card');
   await vera.page.goto(tom.page.url());
+  const ghentUrl = tom.page.url();
+
+  // Preferred Santas: a private pick before the draw.
+  await sam.page.goto(ghentUrl);
+  const wishCard = sam.page.locator('.wishes-card');
+  await wishCard.getByRole('button', { name: /Olive/ }).click();
+  await wishCard.getByRole('button', { name: 'Save my picks' }).click();
+  await sam.page.getByText(/only you can see this/i).waitFor();
+  await wishCard.scrollIntoViewIfNeeded();
+  await shot(sam.page, '13d-santa-wishes-mobile');
+  await tom.page.reload();
+  await tom.page.locator('.wishes-card').waitFor();
+  if ((await tom.page.locator('.wish-pick.on').count()) !== 0) throw new Error('someone else\'s picks are visible');
+  step('preferred Santa picked, privately');
   await tom.page.reload();
   await tom.page.getByRole('button', { name: /draw names now/i }).click();
   await tom.page.getByRole('dialog').getByRole('button', { name: 'Draw names' }).click();
   await tom.page.getByRole('heading', { name: /you’re gifting|the names are drawn/i }).first().waitFor();
+  if (await tom.page.locator('.messages-card .message-link', { hasText: /^Message (?!my)/ }).count()) throw new Error('giftee shown before unwrapping');
+
+  // Chat: Tom messages the person he gifts; they answer "my Secret Santa".
+  await tom.page.getByRole('button', { name: /unwrap to see who you are gifting/i }).click();
+  await tom.page.getByRole('button', { name: /wishlist →/ }).click();
+  const tomGift = (await tom.page.locator('.assignment-name').innerText()).trim();
+  await tom.page.locator('.messages-card').getByRole('link', { name: new RegExp(`Message ${tomGift}`) }).click();
+  await tom.page.getByRole('heading', { name: tomGift }).waitFor();
+  await tom.page.getByLabel('Your message').fill('Hi! Any allergies I should know about?');
+  await tom.page.getByRole('button', { name: 'Send' }).click();
+  await tom.page.locator('.chat-msg.mine').getByText('Hi! Any allergies I should know about?').waitFor();
+  const kid = { Olive: olive, Sam: sam, Vera: vera }[tomGift];
+  await kid.page.goto(ghentUrl);
+  await kid.page.reload();
+  await kid.page.locator('.messages-card .unread-dot').waitFor();
+  await kid.page.locator('.messages-card').getByRole('link', { name: /my secret santa/i }).click();
+  await kid.page.getByText('Hi! Any allergies I should know about?').waitFor();
+  if ((await kid.page.locator('main').innerText()).includes('Tom')) throw new Error('chat reveals the Santa');
+  await kid.page.getByLabel('Your message').fill('No allergies. Thanks, Santa!');
+  await kid.page.getByRole('button', { name: 'Send' }).click();
+  await kid.page.locator('.chat-msg.mine').getByText('No allergies. Thanks, Santa!').waitFor();
+  await shot(kid.page, '14a-chat-to-santa');
+  await tom.page.getByText('No allergies. Thanks, Santa!').waitFor({ timeout: 20000 });
+  await shot(tom.page, '14b-chat-to-giftee');
+  await tom.page.goto(ghentUrl);
+  step('anonymous chat both ways');
 
   await vera.page.reload();
   await vera.page.getByRole('button', { name: 'Leave group' }).first().click();
