@@ -10,6 +10,7 @@ import { pages } from '../loaders';
 import { pageCache } from '../cache';
 import { budget, countdown, daysUntil, formatDate, relativeTime, todayIso } from '../format';
 import { Link, navigate } from '../router';
+import { GiftFeed, GiftNotesCard, GuessCard, GuessResults, ThanksReceived, WishLinks } from './GroupFun';
 import {
   Avatar, Button, Dialog, LoadError, Notice, PersonAvatar, Ribbon, StatusPill, errorText, useLoad, useToast,
 } from '../ui';
@@ -19,7 +20,7 @@ import {
  * it now looks. `optimistic` shows the expected result straight away and is
  * rolled back if the action fails.
  */
-type Run = <R = any>(action: string, args?: Record<string, unknown>, optimistic?: (d: GroupDetail) => GroupDetail) => Promise<R>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type Run = <R = any>(action: string, args?: Record<string, unknown>, optimistic?: (d: GroupDetail) => GroupDetail) => Promise<R>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export function GroupPage({ id }: { id: string }) {
   const page = pages.group(id);
@@ -431,7 +432,7 @@ function DrawnStage({ d, run }: { d: GroupDetail; run: Run }) {
     try {
       const res = await run<{ completed: boolean }>('gift_mark', { p_what: what, p_value: value }, (x) =>
         what === 'received'
-          ? { ...x, my_gift: { received: value } }
+          ? { ...x, my_gift: { ...x.my_gift, received: value } }
           : x.assignment ? { ...x, assignment: { ...x.assignment, [what]: value } } : x);
       if (res.completed) toast('Everyone has their gift. Time for the big reveal!', 'success');
     } catch (e) {
@@ -470,6 +471,7 @@ function DrawnStage({ d, run }: { d: GroupDetail; run: Run }) {
                   ) : null}
                 </div>
               </div>
+              <ThanksReceived text={a.thanks} name={a.receiver.display_name} />
               <WishlistView p={a.receiver.preferences} name={a.receiver.display_name} />
               <div className="budget-line">
                 <span>🎯 Budget <strong>{budget(g.budget_min, g.budget_max, g.currency)}</strong></span>
@@ -508,6 +510,8 @@ function DrawnStage({ d, run }: { d: GroupDetail; run: Run }) {
           </Button>
         </section>
       ) : null}
+      <GiftNotesCard d={d} run={run} />
+      <GuessCard d={d} run={run} />
 
       {d.reveal && !revealing ? (
         <section className="card everyone-matches">
@@ -520,6 +524,8 @@ function DrawnStage({ d, run }: { d: GroupDetail; run: Run }) {
       ) : !a && g.reveal_mode === 'after_unwrap' ? (
         <p className="muted center small-print">Participants see everyone’s matches once they unwrap their own. You’ll see the list when the exchange closes.</p>
       ) : null}
+      {!revealing ? <GuessResults d={d} /> : null}
+      <GiftFeed d={d} />
     </>
   );
 }
@@ -541,7 +547,7 @@ function WishlistView({ p, name }: { p: NonNullable<GroupDetail['assignment']>['
     [p.remote ? 'Works remotely: send it to' : 'Find them at', p.delivery],
   ];
   const filled = rows.filter(([, v]) => v.trim());
-  if (filled.length === 0) {
+  if (filled.length === 0 && !p.links?.length) {
     return <Notice kind="info">{first} hasn’t added a wishlist yet. Something thoughtful within budget is always welcome.</Notice>;
   }
   return (
@@ -552,6 +558,7 @@ function WishlistView({ p, name }: { p: NonNullable<GroupDetail['assignment']>['
           <dd>{v}</dd>
         </div>
       ))}
+      <WishLinks links={p.links} />
       {p.remote && !p.delivery.trim() ? <div><dt>Delivery</dt><dd>Works remotely. Ask the organiser how to get the gift to them.</dd></div> : null}
     </dl>
   );
@@ -606,6 +613,12 @@ function CompletedStage({ d, run }: { d: GroupDetail; run: Run }) {
         <h2 className="center display-sm">Who gifted whom</h2>
         <PairingsList reveal={d.reveal ?? []} />
       </section>
+      {d.assignment?.thanks ? (
+        <section className="card"><ThanksReceived text={d.assignment.thanks} name={d.assignment.receiver.display_name} /></section>
+      ) : null}
+      <GuessResults d={d} />
+      <GiftFeed d={d} />
+      <GiftNotesCard d={d} run={run} />
 
       {d.my_feedback == null && !dismissed ? (
         <section className="card pulse">

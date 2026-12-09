@@ -25,7 +25,7 @@ const blank = (country: string): Form => ({
   budget_min: '', budget_max: '', currency: config.defaultCurrency,
   exchange_date: '', draw_date: '', signup_deadline: '',
   max_participants: '', open_to_all: false, private: false, organiser_participating: true,
-  reveal_mode: 'after_unwrap',
+  reveal_mode: 'at_close',
 });
 
 export function GroupForm({ groupId }: { groupId?: string }) {
@@ -163,12 +163,12 @@ export function GroupForm({ groupId }: { groupId?: string }) {
         <fieldset className="field choice">
           <legend>When can people see who has whom?</legend>
           <label className="check">
-            <input type="radio" name="reveal_mode" checked={form.reveal_mode === 'after_unwrap'} onChange={() => set('reveal_mode', 'after_unwrap')} />
-            <span><strong>Once they’ve unwrapped their own match.</strong> Everyone sees the full list, including who their own Santa is.</span>
+            <input type="radio" name="reveal_mode" checked={form.reveal_mode === 'at_close'} onChange={() => set('reveal_mode', 'at_close')} />
+            <span><strong>Keep it secret until the end.</strong> The full list appears when the exchange closes. Everyone can play <em>Guess your Santa</em> until then.</span>
           </label>
           <label className="check">
-            <input type="radio" name="reveal_mode" checked={form.reveal_mode === 'at_close'} onChange={() => set('reveal_mode', 'at_close')} />
-            <span><strong>Keep it secret until the end.</strong> The full list appears when the exchange closes.</span>
+            <input type="radio" name="reveal_mode" checked={form.reveal_mode === 'after_unwrap'} onChange={() => set('reveal_mode', 'after_unwrap')} />
+            <span><strong>Once they’ve unwrapped their own match.</strong> Everyone sees the full list, including who their own Santa is, so there’s little to guess.</span>
           </label>
           <p className="field-hint">You can change this until the draw. After that it’s fixed, so nobody gets a surprise.</p>
         </fieldset>

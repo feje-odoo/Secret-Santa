@@ -57,6 +57,10 @@ Server events are recorded inside the database function that performed the actio
 | `gift_marked_purchased` | server | `implied` (if skipped straight to given) | Marked bought |
 | `gift_marked_given` / `gift_marked_received` | server | — | Marked given / received |
 | `group_completed` | server | `size` | Exchange closed (manually or auto) |
+| `wishlist_links_saved` | server | `count` | Wishlist saved with its shopping links |
+| `gift_note_added` | server | — | Receiver first says what they got |
+| `thanks_sent` | server | — | Receiver first sends a thank-you note |
+| `santa_guessed` | server | — | A guess is made or changed |
 | `feedback_submitted` | server | `rating` | Pulse answered |
 | `dashboard_viewed` | server | `in_a_group` | Company page opened (home after sign-in) |
 | `dashboard_filtered` | client | `filter` (search/stage/country/department), `value` (search text and country names never sent) | Company page filter used |

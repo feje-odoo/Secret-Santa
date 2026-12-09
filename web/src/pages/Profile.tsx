@@ -7,6 +7,7 @@ import { CountrySelect, canonicalCountry } from '../countries';
 import { DeleteMyData } from '../components/DeleteMyData';
 import { CardSkeleton } from '../components/Skeleton';
 import { tidyCountry } from '../format';
+import { MAX_LINKS, linkSite, tidyLink } from '../links';
 import { Link } from '../router';
 import { Button, Field, LoadError, PageHeader, errorText, useLoad, useToast } from '../ui';
 
@@ -57,11 +58,18 @@ export function Profile() {
   async function savePrefs(e: FormEvent) {
     e.preventDefault();
     if (!p) return;
+    const raw = (p.links ?? []).map((l) => l.trim()).filter(Boolean);
+    const links = raw.map(tidyLink);
+    const bad = links.findIndex((l) => l === null);
+    if (bad >= 0) {
+      toast(`“${raw[bad]}” doesn’t look like a web address. Paste the full link from the shop.`, 'error');
+      return;
+    }
     setBusy('prefs');
     try {
-      const saved = await rpc<Preferences>('preferences_update', { p_prefs: p });
+      const saved = await rpc<Preferences>('preferences_update', { p_prefs: { ...p, links } });
       setP(saved);
-      setMe({ ...me, has_wishlist: Boolean(saved.wishlist.trim() || saved.likes.trim()) });
+      setMe({ ...me, has_wishlist: Boolean(saved.wishlist.trim() || saved.likes.trim() || saved.links?.length) });
       track('profile_preferences_saved', { has_wishlist: p.wishlist.trim() !== '', remote: p.remote });
       toast('Wishlist saved. Your Secret Santa will see it.', 'success');
     } catch (err) {
@@ -102,6 +110,7 @@ export function Profile() {
           <Field id="w-list" label="Wishlist" hint="Ideas, links, sizes. Anything that helps.">
             <textarea id="w-list" rows={4} value={p.wishlist} onChange={(e) => setPref('wishlist', e.target.value)} maxLength={2000} placeholder="Good coffee beans, a paperback thriller, fun socks (size 8)…" />
           </Field>
+          <LinksEditor links={p.links ?? []} onChange={(l) => setPref('links', l)} />
           <div className="form-row">
             <Field id="w-likes" label="I love">
               <textarea id="w-likes" rows={2} value={p.likes} onChange={(e) => setPref('likes', e.target.value)} maxLength={1000} placeholder="Dark chocolate, plants, board games" />
@@ -139,5 +148,36 @@ export function Profile() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Up to 5 shopping links from any shop. Only the person who draws you sees them. */
+function LinksEditor({ links, onChange }: { links: string[]; onChange: (l: string[]) => void }) {
+  const rows = links.length ? links : [''];
+  const set = (i: number, v: string) => onChange(rows.map((x, j) => (j === i ? v : x)));
+  return (
+    <fieldset className="field links-editor">
+      <legend>Shopping links <span className="muted">(optional)</span></legend>
+      <p className="field-hint">Paste links to things you’d love, from any shop: Amazon, Flipkart, a local store… Up to {MAX_LINKS}.</p>
+      {rows.map((l, i) => {
+        const ok = l.trim() ? tidyLink(l) : null;
+        return (
+          <div key={i} className="link-row">
+            <input
+              type="text" inputMode="url" autoComplete="off" spellCheck={false} value={l} onChange={(e) => set(i, e.target.value)}
+              placeholder="https://…" aria-label={`Shopping link ${i + 1}`} maxLength={500}
+              aria-invalid={l.trim() && !ok ? true : undefined}
+            />
+            {ok ? <span className="link-site" aria-hidden>{linkSite(ok)}</span> : null}
+            {rows.length > 1 || l ? (
+              <button type="button" className="link link-remove" aria-label={`Remove link ${i + 1}`} onClick={() => onChange(rows.filter((_, j) => j !== i))}>Remove</button>
+            ) : null}
+          </div>
+        );
+      })}
+      {rows.length < MAX_LINKS && rows[rows.length - 1].trim() ? (
+        <button type="button" className="link" onClick={() => onChange([...rows, ''])}>+ Add another link</button>
+      ) : null}
+    </fieldset>
   );
 }

@@ -74,6 +74,7 @@ export function Help() {
           <li>Add ideas, sizes, things you love and things to avoid under <strong>Profile &amp; wishlist</strong>.</li>
           <li>Only the person who draws you sees it, and only after the draw. One wishlist works for all your groups.</li>
           <li>You can update it any time, even after the draw: your Secret Santa always sees the latest version.</li>
+          <li>Add up to 5 <strong>shopping links</strong> from any shop (Amazon, Flipkart, your local store…) if you have something specific in mind.</li>
         </ul>
       </Topic>
 
@@ -101,6 +102,22 @@ export function Help() {
           <li>Tick <strong>I’ve got the gift</strong> and <strong>I’ve handed it over</strong> as you go, and <strong>I received my gift</strong> when yours arrives. The group only sees counts, never who did what.</li>
           <li>Organisers can send a reminder to people who haven’t given yet, without seeing who they are.</li>
           <li>When everyone has their gift, or a week after the exchange date, the group closes and everyone sees who gifted whom.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="💌" title="What you got and thank-you notes">
+        <ul>
+          <li>After you tap <strong>I received my gift</strong>, you can say what you got. Everyone in the group sees it in <strong>Gifts so far</strong>, in the order gifts arrived.</li>
+          <li>Santas are named in that list only once the pairings are revealed.</li>
+          <li>You can also <strong>thank your Secret Santa</strong>. Only they read it, and they get an update. You don’t need to know who they are.</li>
+        </ul>
+      </Topic>
+
+      <Topic icon="🕵️" title="Guess your Santa">
+        <ul>
+          <li>After the draw, pick who you think is gifting you. Nobody sees your guess, and you can change it.</li>
+          <li>Guessing closes once you can see the pairings. At the big reveal you find out if you were right, and the group sees who guessed correctly.</li>
+          <li>It works best when matches stay secret until the end, which is now the default for new groups. In groups that show matches after unwrapping, guess before you unwrap.</li>
         </ul>
       </Topic>
 

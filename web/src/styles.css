@@ -960,3 +960,55 @@ body { background: var(--flakes), var(--grain), var(--paper); }
 .skel-list { display: flex; flex-direction: column; gap: 8px; }
 .skel-row { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .skel-row-text { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+
+/* ==========================================================================
+   Wishlist links, gift notes, gift feed, guess your Santa
+   ========================================================================== */
+.links-editor { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.links-editor legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 2px; padding: 0; }
+.links-editor .field-hint { margin: 0; }
+.link-row { display: flex; gap: 8px; align-items: center; }
+.link-row input { flex: 1; min-width: 0; }
+.link-row input[aria-invalid='true'] { border-color: var(--berry); }
+.link-site { font-size: 0.8rem; color: var(--ink-3); white-space: nowrap; max-width: 34%; overflow: hidden; text-overflow: ellipsis; }
+.link-remove { font-size: 0.85rem; }
+.links-editor > .link { justify-self: start; }
+
+.wish-links ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.wish-links a {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line-2); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.9rem;
+}
+.wish-links a:hover { border-color: var(--berry); color: var(--berry); }
+.wishlist > .wish-links { border-left-color: var(--gold); }
+
+.thanks-note {
+  margin: 0 0 16px; padding: 14px 16px; border-radius: var(--radius-sm);
+  background: var(--berry-soft); border: 1px dashed color-mix(in srgb, var(--berry) 45%, var(--line));
+}
+.thanks-note .eyebrow { margin: 0 0 4px; }
+.thanks-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--display); font-size: 1.08rem; font-style: italic; }
+
+.gift-notes .field { margin-bottom: 14px; }
+.gift-notes label { display: block; font-weight: 600; margin-bottom: 6px; }
+
+.gift-feed h2 .count, .gift-feed .count { font-family: var(--sans); font-size: 0.85rem; color: var(--ink-3); font-weight: 600; margin-left: 4px; }
+.feed-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.feed-list li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--paper); }
+.feed-rank {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--pine); color: var(--pine-ink); font-weight: 700; font-size: 0.8rem;
+}
+.feed-list li:first-child .feed-rank { background: var(--foil); color: var(--gold-ink); }
+.feed-body { display: grid; gap: 3px; min-width: 0; }
+.feed-who { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.feed-gift { overflow-wrap: anywhere; }
+
+.guess-card { border: 1px dashed color-mix(in srgb, var(--gold) 70%, var(--line)); }
+.guess-row { flex-wrap: wrap; gap: 10px; align-items: center; }
+.guess-row select { flex: 1 1 200px; min-width: 0; }
+.guess-status { margin: 10px 0 0; }
+.guess-verdict { font-size: 1.05rem; padding: 10px 14px; border-radius: var(--radius-sm); }
+.guess-verdict.right { background: var(--ok-soft); color: var(--ok); }
+.guess-verdict.wrong { background: var(--paper); }
+.sherlocks { margin: 6px 0 0; font-weight: 600; }

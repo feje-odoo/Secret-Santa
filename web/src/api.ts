@@ -147,6 +147,8 @@ export type Preferences = {
   note: string;
   delivery: string;
   remote: boolean;
+  /** Up to 5 https shopping links. */
+  links?: string[];
 };
 
 export type Member = Person & {
@@ -192,8 +194,21 @@ export type GroupDetail = {
     purchased: boolean;
     given: boolean;
     received: boolean;
+    /** A thank-you note from the person I'm gifting. */
+    thanks?: string | null;
   };
-  my_gift?: { received: boolean };
+  /** My own gift: received, what it was (everyone sees), thanks to my Santa (only they see). */
+  my_gift?: { received: boolean; note?: string | null; thanks?: string | null };
+  /** Gifts in the order they arrived. Givers are named only once pairings are visible to me. */
+  gift_feed?: {
+    receiver: string; receiver_emoji: string | null; receiver_bg: string | null; receiver_sticker: string | null;
+    note: string | null; at: string;
+    giver: string | null; giver_emoji: string | null; giver_bg: string | null; giver_sticker: string | null;
+  }[];
+  /** My guess at who my Santa is. `correct` is set once pairings are visible. */
+  guess?: { guessed_id: string | null; open: boolean; correct: boolean | null };
+  /** How many have guessed; who got it right once pairings are visible. */
+  guesses?: { made: number; correct: number | null; sherlocks: string[] | null };
   organiser?: {
     exclusions: { giver_id: string; receiver_id: string }[];
     invites_pending: number;

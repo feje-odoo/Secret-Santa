@@ -38,6 +38,11 @@ export function Privacy() {
           once they have unwrapped their own match, or only when the exchange closes. The group page shows which.
         </li>
         <li>Organisers have no special view of the draw: they follow the same rule as everyone else.</li>
+        <li>
+          Your wishlist, including any shopping links, is shown only to your Secret Santa. What you say you received is
+          shown to your group; a thank-you note is shown only to your Santa. Your guess at who your Santa is stays
+          private; once pairings are revealed, the group sees only whether people guessed right.
+        </li>
         <li>Everyone at the company can see the dashboard: group names, sizes and progress counts, never people’s names. Private groups are left off it; only their members see them.</li>
         <li>Platform admins can hide groups and deactivate accounts. They cannot browse pairings through the app.</li>
       </ul>

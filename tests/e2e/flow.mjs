@@ -156,6 +156,14 @@ try {
   await sam.page.getByLabel('Wishlist').fill('Good coffee beans, a paperback thriller, fun socks (size 8)');
   await sam.page.getByLabel('I love').fill('Dark chocolate, houseplants');
   await sam.page.getByLabel('Please avoid').fill('Nuts');
+  // A shopping link, pasted without https://, is tidied up.
+  await sam.page.getByLabel('Shopping link 1').fill('www.flipkart.com/fun-socks');
+  await sam.page.locator('.link-site').getByText('flipkart.com').waitFor();
+  await sam.page.getByRole('button', { name: '+ Add another link' }).click();
+  await sam.page.getByLabel('Shopping link 2').fill('not a link');
+  await sam.page.getByRole('button', { name: /save wishlist/i }).click();
+  await sam.page.getByText(/doesn’t look like a web address/).waitFor();
+  await sam.page.getByRole('button', { name: 'Remove link 2' }).click();
   await sam.page.getByRole('button', { name: /save wishlist/i }).click();
   await sam.page.getByText(/wishlist saved/i).waitFor();
   // "Delete my data" is on the profile too, behind a typed confirmation.
@@ -202,11 +210,16 @@ try {
   await sam.page.getByRole('button', { name: /wishlist →/ }).click();
   await sam.page.getByText('You’re gifting').first().waitFor();
   await shot(sam.page, '08-assignment-mobile');
-  // Default reveal mode: once Sam has unwrapped, Sam sees everyone's matches.
-  await sam.page.getByRole('heading', { name: /who’s gifting whom/i }).waitFor();
-  await sam.page.getByRole('heading', { name: /who’s gifting whom/i }).scrollIntoViewIfNeeded();
-  await shot(sam.page, '08b-everyone-matches-mobile');
-  step('reveal works');
+  // Default: matches stay secret until the end, so Sam can guess.
+  await sam.page.getByText(/matches stay secret until the exchange closes/).waitFor();
+  if (await sam.page.getByRole('heading', { name: /who’s gifting whom/i }).count()) throw new Error('pairings shown before the close');
+  const guessCard = sam.page.locator('.guess-card');
+  await guessCard.getByLabel('Your guess').selectOption({ label: 'Olive' });
+  await guessCard.getByRole('button', { name: 'Lock in my guess' }).click();
+  await guessCard.getByText(/Your guess: Olive/).waitFor();
+  await guessCard.scrollIntoViewIfNeeded();
+  await shot(sam.page, '08b-guess-mobile');
+  step('reveal works, guess made');
 
   // Everyone gives, then receives.
   const everyone = [olive, ...members];
@@ -226,7 +239,41 @@ try {
   await olive.page.reload();
   await olive.page.getByRole('heading', { name: /group progress/i }).waitFor();
   await shot(olive.page, '09-group-drawn-desktop');
+
+  // Exactly one person (Sam's Santa) sees Sam's shopping link.
+  let seeLink = 0;
   for (const p of everyone) {
+    await p.page.reload();
+    await p.page.getByRole('heading', { name: /group progress/i }).waitFor();
+    seeLink += await p.page.locator('.wish-links a[href="https://www.flipkart.com/fun-socks"]').count();
+  }
+  if (seeLink !== 1) throw new Error(`shopping link seen by ${seeLink} people`);
+  step('shopping link shown to the Santa only');
+
+  // Priya gets her gift first, says what it was and thanks her Santa.
+  const priyaP = members[1];
+  await priyaP.page.getByRole('button', { name: /i received my gift/i }).click();
+  await priyaP.page.getByLabel('What did you get?').fill('Fluffy socks and a mystery novel');
+  await priyaP.page.getByLabel('Thank your Secret Santa').fill('Thank you, mystery elf! I love them.');
+  await priyaP.page.getByRole('button', { name: 'Save and send thanks' }).click();
+  await priyaP.page.getByText(/your santa will get your note/i).waitFor();
+  await priyaP.page.locator('.gift-feed').getByText('Fluffy socks and a mystery novel').waitFor();
+  await priyaP.page.locator('.gift-notes').scrollIntoViewIfNeeded();
+  await shot(priyaP.page, '09b-gift-notes');
+  let seeThanks = 0;
+  for (const p of everyone.filter((x) => x !== priyaP)) {
+    await p.page.reload();
+    await p.page.locator('.gift-feed').getByText(/Priya/).first().waitFor();
+    if (await p.page.locator('.thanks-note').count()) {
+      seeThanks++;
+      await p.page.locator('.thanks-note').scrollIntoViewIfNeeded();
+      await shot(p.page, '09c-thanks-received');
+    }
+  }
+  if (seeThanks !== 1) throw new Error(`thank-you note seen by ${seeThanks} people`);
+  step('gift note in the feed, thanks reach the Santa only');
+
+  for (const p of everyone.filter((x) => x !== priyaP)) {
     await p.page.reload();
     await p.page.getByRole('button', { name: /i received my gift/i }).click();
     await p.page.getByRole('heading', { name: /you got your gift|who gifted whom/i }).first().waitFor();
@@ -235,6 +282,15 @@ try {
   await olive.page.getByRole('heading', { name: /who gifted whom/i }).waitFor();
   await olive.page.waitForTimeout(1800);
   await shot(olive.page, '10-completed');
+  // Results of the guessing game, and the gift list now names the Santas.
+  await sam.page.reload();
+  await sam.page.getByRole('heading', { name: /guess your santa: results/i }).waitFor();
+  await sam.page.getByText(/1 guess was right|0 of 1 guess was right|of 1 guess/).first().waitFor();
+  if ((await sam.page.locator('.feed-list li').count()) !== 4) throw new Error('gift list should have 4 entries');
+  if (!(await sam.page.locator('.feed-list li').first().innerText()).includes('gave')) throw new Error('gift list should name Santas after the close');
+  await sam.page.locator('.guess-results').scrollIntoViewIfNeeded();
+  await shot(sam.page, '10b-guess-results-mobile');
+  step('guess results and named gift list after the close');
   await olive.page.getByRole('radio', { name: '5 out of 5' }).click();
   step('group completed and rated');
 
