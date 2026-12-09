@@ -282,14 +282,30 @@ try {
   await tom.page.goto(`${APP}#/groups/new`);
   await tom.page.getByLabel('Group name').fill('Ghent Gift Gang');
   await tom.page.getByLabel('Exchange date').fill(exchange);
+  await tom.page.getByRole('radio', { name: /private/i }).check();
+  await shot(tom.page, '13b-private-option');
   await tom.page.getByRole('button', { name: /create group/i }).click();
   await tom.page.getByRole('heading', { name: 'Ghent Gift Gang' }).waitFor();
+  await tom.page.locator('.group-hero-meta').getByText('🔒 Private').waitFor();
   const ghentInvite = await tom.page.getByLabel('Invite link', { exact: true }).inputValue();
+  // Private: not on the Company page for anyone outside it.
+  await vera.page.goto(`${APP}#/`);
+  await vera.page.getByRole('heading', { name: /secret santa at/i }).waitFor();
+  await vera.page.getByRole('button', { name: /all groups|^all$/i }).first().click();
+  await vera.page.locator('.gcard-grid').getByText('Pune Mince Pies').first().waitFor();
+  if (await vera.page.getByText('Ghent Gift Gang').count()) throw new Error('private group shown on the Company page');
+  step('private group hidden from the Company page');
   for (const p of [olive, sam, vera]) {
     await p.page.goto(ghentInvite);
     await p.page.getByRole('button', { name: /join ghent gift gang/i }).click();
     await p.page.getByRole('heading', { name: /^People/ }).waitFor();
   }
+  // Members see it on the Company page, marked private.
+  await vera.page.goto(`${APP}#/`);
+  await vera.page.getByRole('button', { name: /all groups|^all$/i }).first().click();
+  await vera.page.locator('.gcard', { hasText: 'Ghent Gift Gang' }).getByText('🔒 Private · You’re in').waitFor();
+  await shot(vera.page, '13c-private-member-card');
+  await vera.page.goto(tom.page.url());
   await tom.page.reload();
   await tom.page.getByRole('button', { name: /draw names now/i }).click();
   await tom.page.getByRole('dialog').getByRole('button', { name: 'Draw names' }).click();

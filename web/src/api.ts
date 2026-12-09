@@ -132,6 +132,7 @@ export type GroupSummary = {
   participating: boolean;
   members: number;
   country: string | null;
+  private?: boolean;
   pending_requests: number;
   has_assignment: boolean;
   revealed: boolean;
@@ -172,6 +173,8 @@ export type GroupDetail = {
     status: GroupStatus;
     needs_redraw: boolean;
     open_to_all: boolean;
+    /** Kept off the Company page; people join only by invite. */
+    private?: boolean;
     reveal_mode: RevealMode;
     created_at: string;
     drawn_at: string | null;
@@ -223,6 +226,7 @@ export type DashboardGroup = {
   signup_deadline: string | null;
   max_participants: number | null;
   open_to_all: boolean;
+  private?: boolean;
   members: number;
   participants: number;
   revealed: number;

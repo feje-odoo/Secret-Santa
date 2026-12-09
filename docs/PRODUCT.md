@@ -44,7 +44,7 @@ Server events are recorded inside the database function that performed the actio
 | `sign_in_completed` | server | `is_new`, `method` (google/code) | Sign-in verified |
 | `session_started` | server | `device_type` (mobile/tablet/desktop) | App opened (≤ once per 30 min per device) |
 | `onboarding_completed` | server | `has_department`, `has_country`, `avatar_styled` | Profile screen finished |
-| `group_created` | server | `has_department`, `has_country`, `has_budget`, `has_draw_date`, `open_to_all`, `reveal_mode`, `days_to_exchange` | Group created |
+| `group_created` | server | `has_department`, `has_country`, `has_budget`, `has_draw_date`, `open_to_all`, `private`, `reveal_mode`, `days_to_exchange` | Group created |
 | `invite_sent` | server / client | `channel` (email/link), `count` or `method` (copy/share) | Invites emailed, or link copied/shared |
 | `invite_accepted` | server | `channel` (link/email/open) | Someone joins from an invite |
 | `group_joined` | server | `via` (link/email/open/request) | Someone joins a group |

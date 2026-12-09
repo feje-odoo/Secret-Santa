@@ -211,7 +211,7 @@ function GroupCard({ g, onChange }: { g: DashboardGroup; onChange: (patch: Parti
           <h3>{g.is_member ? <Link to={`/g/${g.id}`}>{g.name}</Link> : g.name}</h3>
           {sub ? <p className="gcard-sub">{sub}</p> : null}
         </div>
-        {g.is_member ? <span className="pill pill-ghost">You’re in</span> : null}
+        {g.is_member ? <span className="pill pill-ghost">{g.private ? '🔒 Private · You’re in' : 'You’re in'}</span> : null}
       </div>
       {g.description ? <p className="gcard-desc">{g.description}</p> : null}
       <dl className="gcard-facts">

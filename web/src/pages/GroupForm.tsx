@@ -16,7 +16,7 @@ type Form = {
   name: string; description: string; emoji: string; department: string; country: string;
   budget_min: string; budget_max: string; currency: string;
   exchange_date: string; draw_date: string; signup_deadline: string;
-  max_participants: string; open_to_all: boolean; organiser_participating: boolean;
+  max_participants: string; open_to_all: boolean; private: boolean; organiser_participating: boolean;
   reveal_mode: RevealMode;
 };
 
@@ -24,7 +24,7 @@ const blank = (country: string): Form => ({
   name: '', description: '', emoji: '🎁', department: '', country,
   budget_min: '', budget_max: '', currency: config.defaultCurrency,
   exchange_date: '', draw_date: '', signup_deadline: '',
-  max_participants: '', open_to_all: false, organiser_participating: true,
+  max_participants: '', open_to_all: false, private: false, organiser_participating: true,
   reveal_mode: 'after_unwrap',
 });
 
@@ -48,7 +48,7 @@ export function GroupForm({ groupId }: { groupId?: string }) {
       name: g.name, description: g.description, emoji: g.emoji, department: g.department ?? '', country: canonicalCountry(g.country),
       budget_min: g.budget_min?.toString() ?? '', budget_max: g.budget_max?.toString() ?? '', currency: g.currency,
       exchange_date: g.exchange_date, draw_date: g.draw_date ?? '', signup_deadline: g.signup_deadline ?? '',
-      max_participants: g.max_participants?.toString() ?? '', open_to_all: g.open_to_all,
+      max_participants: g.max_participants?.toString() ?? '', open_to_all: g.open_to_all, private: Boolean(g.private),
       organiser_participating: existing.data!.me.participating,
       reveal_mode: g.reveal_mode,
     });
@@ -56,6 +56,8 @@ export function GroupForm({ groupId }: { groupId?: string }) {
   }, [existing.data]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const setVisibility = (v: 'ask' | 'open' | 'private') =>
+    setForm((f) => ({ ...f, private: v === 'private', open_to_all: v === 'open' }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -142,15 +144,20 @@ export function GroupForm({ groupId }: { groupId?: string }) {
         </div>
 
         <fieldset className="field choice">
-          <legend>Who can join from the company page?</legend>
+          <legend>Who can see and join this group?</legend>
           <label className="check">
-            <input type="radio" name="open_to_all" checked={!form.open_to_all} onChange={() => set('open_to_all', false)} />
-            <span><strong>People ask, you approve.</strong> You get a request and choose who joins. Your invite link always works.</span>
+            <input type="radio" name="visibility" checked={!form.private && !form.open_to_all} onChange={() => setVisibility('ask')} />
+            <span><strong>Everyone can see it and ask to join.</strong> It’s listed on the Company page, and you approve each request.</span>
           </label>
           <label className="check">
-            <input type="radio" name="open_to_all" checked={form.open_to_all} onChange={() => set('open_to_all', true)} />
-            <span><strong>Anyone can join straight away.</strong> Good for big, open groups.</span>
+            <input type="radio" name="visibility" checked={!form.private && form.open_to_all} onChange={() => setVisibility('open')} />
+            <span><strong>Everyone can see it and join straight away.</strong> Good for big, open groups.</span>
           </label>
+          <label className="check">
+            <input type="radio" name="visibility" checked={form.private} onChange={() => setVisibility('private')} />
+            <span><strong>🔒 Private.</strong> Hidden from the Company page. Only people you send the invite link to can join.</span>
+          </label>
+          <p className="field-hint">Your invite link works whichever you pick.</p>
         </fieldset>
 
         <fieldset className="field choice">

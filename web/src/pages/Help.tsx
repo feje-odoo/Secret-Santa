@@ -36,7 +36,7 @@ export function Help() {
 
       <Topic icon="✨" title="Finding and joining a group">
         <ul>
-          <li>The <strong>Company</strong> page lists every group. Filter by stage, country or team, or search by name.</li>
+          <li>The <strong>Company</strong> page lists every group except private ones. Filter by stage, country or team, or search by name.</li>
           <li><strong>Join group</strong>: the group is open to everyone, so you’re in straight away.</li>
           <li><strong>Ask to join</strong>: the organiser gets your request and accepts or declines it. You’ll get an update either way, and you can cancel a request while it’s waiting.</li>
           <li><strong>Invite link</strong>: if someone sends you a link, open it and tap <strong>Join</strong>.</li>
@@ -47,7 +47,12 @@ export function Help() {
       <Topic icon="🎄" title="Starting your own group">
         <ul>
           <li>On the Company page, tap <strong>Start a group</strong>. Give it a name, the day you’ll swap gifts and a budget. Everything else is optional.</li>
-          <li><strong>Who can join</strong>: anyone straight from the Company page, or only people you invite or approve.</li>
+          <li>
+            <strong>Who can see and join</strong>: everyone can see it and ask to join (you approve), everyone can join
+            straight away, or <strong>🔒 Private</strong>. A private group isn’t listed on the Company page, and only
+            people with its invite link can join. Company-wide totals still count it, but never show its name.
+          </li>
+          <li>You can switch a group between public and private any time before the draw with <strong>Edit details</strong>.</li>
           <li><strong>When matches are shown</strong>: everyone can see who gifted whom once they’ve unwrapped their own, or only when the exchange closes.</li>
           <li>You can also set a sign-up deadline, a size limit and a date for the automatic draw. Change details any time before the draw with <strong>Edit details</strong>.</li>
           <li>You can sit out of the draw and just organise: untick <strong>I’m taking part in the draw</strong> in Organiser tools.</li>

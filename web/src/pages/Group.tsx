@@ -78,6 +78,7 @@ function GroupView({ d, reload, run }: { d: GroupDetail; reload: () => Promise<v
           <div className="group-hero-meta">
             <StatusPill status={g.status} needsRedraw={g.needs_redraw} exchangeDate={g.exchange_date} />
             {isOrganiser ? <span className="pill pill-ghost">You organise this</span> : null}
+            {g.private ? <span className="pill pill-ghost" title="Hidden from the Company page. People join by invite.">🔒 Private</span> : null}
             {g.country ? <span className="pill pill-ghost">📍 {g.country}</span> : null}
           </div>
           {g.description ? <p className="lede">{g.description}</p> : null}
@@ -353,7 +354,10 @@ function InviteCard({ d, reload }: { d: GroupDetail; reload: () => Promise<void>
       <h2>{g.needs_redraw ? 'Fill the gap' : 'Invite people'}</h2>
       <p className="muted small">
         {g.needs_redraw ? 'Someone left after the draw. Anyone who joins before the re-draw is included in it. ' : ''}
-        Anyone in the group can share the link.{g.open_to_all ? ' People can also join from the company page.' : ' Others can ask to join from the company page.'}
+        Anyone in the group can share the link.
+        {g.private
+          ? ' This group is private: it isn’t on the Company page, so the link is the only way in.'
+          : g.open_to_all ? ' People can also join from the Company page.' : ' Others can ask to join from the Company page.'}
       </p>
       <InvitePanel groupId={g.id} groupName={g.name} token={g.invite_token} onInvited={reload} canEmail={isOrganiser} />
     </section>

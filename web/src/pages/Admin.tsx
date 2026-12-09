@@ -197,7 +197,7 @@ function AccountsTab() {
   );
 }
 
-type AdminGroup = { id: string; name: string; emoji: string; department: string | null; status: GroupStatus; hidden: boolean; needs_redraw: boolean; exchange_date: string; created_at: string; members: number };
+type AdminGroup = { id: string; name: string; emoji: string; department: string | null; status: GroupStatus; hidden: boolean; private?: boolean; needs_redraw: boolean; exchange_date: string; created_at: string; members: number };
 
 function GroupsTab() {
   const toast = useToast();
@@ -223,7 +223,7 @@ function GroupsTab() {
         <tbody>
           {data.map((g) => (
             <tr key={g.id}>
-              <th scope="row">{g.emoji} {g.name}<span className="muted small"> {g.department ?? ''}</span></th>
+              <th scope="row">{g.emoji} {g.name}<span className="muted small"> {g.private ? '🔒 private ' : ''}{g.department ?? ''}</span></th>
               <td><StatusPill status={g.status} needsRedraw={g.needs_redraw} /></td>
               <td>{g.members}</td>
               <td>{formatDate(g.exchange_date)}</td>

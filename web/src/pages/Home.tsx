@@ -86,6 +86,7 @@ function GroupTag({ g, i }: { g: GroupSummary; i: number }) {
             <span>{g.members} {g.members === 1 ? 'person' : 'people'}</span>
             {g.role === 'organiser' ? <span>Organiser</span> : null}
             {g.country ? <span>📍 {g.country}</span> : null}
+            {g.private ? <span>🔒 Private</span> : null}
           </span>
           <span className="gift-tag-date">
             Exchange {formatDate(g.exchange_date)} · {countdown(g.exchange_date)}
