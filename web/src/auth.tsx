@@ -43,11 +43,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(() => {
     if (!session.get()) return { status: 'signed_out', me: null };
     const cached = meCache.get();
+    if (cached) pageCache.restore(cached.id);
     return cached ? { status: 'signed_in', me: cached } : { status: 'loading', me: null };
   });
 
   const signIn = useCallback((me: Me) => {
     meCache.set(me);
+    pageCache.restore(me.id);
     setState({ status: 'signed_in', me });
     return me;
   }, []);

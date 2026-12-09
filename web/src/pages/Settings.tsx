@@ -3,8 +3,9 @@ import { rpc, type Device, type Me } from '../api';
 import { useAuth, useMe } from '../auth';
 import { relativeTime } from '../format';
 import { safariStayHint } from '../device';
+import { ListSkeleton } from '../components/Skeleton';
 import { navigate } from '../router';
-import { Button, Dialog, Field, LoadError, Notice, PageHeader, Spinner, errorText, useLoad, useToast } from '../ui';
+import { Button, Dialog, Field, LoadError, Notice, PageHeader, errorText, useLoad, useToast } from '../ui';
 
 export function Settings() {
   const me = useMe();
@@ -94,7 +95,7 @@ export function Settings() {
         <h2>Your devices</h2>
         <p className="muted">You stay signed in for about a year on each device. Sign out anything you don’t recognise.</p>
         {stayHint ? <Notice kind="info">{stayHint}</Notice> : null}
-        {devices.loading && !devices.data ? <Spinner /> : null}
+        {devices.loading && !devices.data ? <ListSkeleton rows={2} /> : null}
         {devices.error ? <LoadError error={devices.error} retry={devices.reload} /> : null}
         <ul className="devices">
           {devices.data?.map((d) => (

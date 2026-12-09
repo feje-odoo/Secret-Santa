@@ -4,7 +4,7 @@ import { track } from '../analytics';
 import { returnTo, useAuth, useMe } from '../auth';
 import { AvatarPicker, type AvatarChoice } from '../components/AvatarPicker';
 import { config } from '../config';
-import { CountryList } from '../countries';
+import { CountrySelect, canonicalCountry } from '../countries';
 import { tidyCountry } from '../format';
 import { Link, navigate } from '../router';
 import { Button, Field, useToast } from '../ui';
@@ -20,7 +20,7 @@ export function Onboarding() {
   // the person confirms it here).
   const [name, setName] = useState(() => me.display_name || sessionStorage.getItem(SUGGESTED_NAME_KEY) || '');
   // No guess: everyone picks their own country.
-  const [country, setCountry] = useState(me.country ?? '');
+  const [country, setCountry] = useState(canonicalCountry(me.country));
   const [countryError, setCountryError] = useState<string | null>(null);
   const [department, setDepartment] = useState(me.department ?? '');
   const [avatar, setAvatar] = useState<AvatarChoice>({
@@ -82,9 +82,7 @@ export function Onboarding() {
         </Field>
         <div className="form-row">
           <Field id="country" label="Country" hint="Where you’re based. Groups can be found by country." error={countryError}>
-            <input id="country" value={country} onChange={(e) => { setCountry(e.target.value); setCountryError(null); }} onBlur={() => setCountry(tidyCountry(country))}
-              maxLength={60} autoComplete="off" list="countries" placeholder="Start typing your country" aria-required="true" />
-            <CountryList />
+            <CountrySelect id="country" value={country} onChange={(v) => { setCountry(v); setCountryError(null); }} required invalid={Boolean(countryError)} />
           </Field>
           <Field id="dept" label="Team (optional)" hint="e.g. Sales, R&D, Marketing">
             <input id="dept" value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={60} />

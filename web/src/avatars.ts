@@ -24,6 +24,12 @@ export const AVATAR_BACKGROUNDS: { key: string; label: string }[] = [
   { key: 'candy', label: 'Candy cane' },
   { key: 'plaid', label: 'Cosy plaid' },
   { key: 'aurora', label: 'Northern lights' },
+  { key: 'holly', label: 'Holly' },
+  { key: 'gingerbread', label: 'Gingerbread' },
+  { key: 'tree', label: 'Christmas tree' },
+  { key: 'lights', label: 'Fairy lights' },
+  { key: 'wrapping', label: 'Wrapping paper' },
+  { key: 'fireside', label: 'By the fire' },
 ];
 
 export const AVATAR_STICKERS = ['🎀', '✨', '❄️', '🎄', '⭐', '🔔', '🍬', '🎅', '🧣', '☕', '💝', '🌟'];

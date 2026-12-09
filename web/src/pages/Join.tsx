@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { groupDo, rpc, type RevealMode } from '../api';
 import { pageCache } from '../cache';
+import { CardSkeleton } from '../components/Skeleton';
 import { budget, countdown, formatDate } from '../format';
 import { Link, navigate } from '../router';
-import { Button, Empty, Notice, Spinner, errorText, useLoad } from '../ui';
+import { Button, Empty, Notice, errorText, useLoad } from '../ui';
 
 type Preview = {
   id: string; name: string; description: string; emoji: string; department: string | null;
@@ -21,7 +22,7 @@ export function Join({ kind, token }: { kind: string; token: string }) {
   const [busy, setBusy] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
 
-  if (loading) return <Spinner />;
+  if (loading) return <div className="narrow"><CardSkeleton lines={6} /></div>;
   if (error || !data) {
     return (
       <div className="narrow">

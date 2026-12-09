@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { groupDo, rpc, type GroupDetail, type Member } from '../api';
+import { groupDo, type GroupDetail, type Member } from '../api';
 import { useAuth } from '../auth';
 import { track } from '../analytics';
 import { celebrate } from '../components/confetti';
 import { InvitePanel, inviteUrl } from '../components/InvitePanel';
 import { Reveal } from '../components/Reveal';
+import { GroupSkeleton } from '../components/Skeleton';
+import { pages } from '../loaders';
 import { pageCache } from '../cache';
 import { budget, countdown, daysUntil, formatDate, relativeTime, todayIso } from '../format';
 import { Link, navigate } from '../router';
 import {
-  Avatar, Button, Dialog, LoadError, Notice, PersonAvatar, Ribbon, Spinner, StatusPill, errorText, useLoad, useToast,
+  Avatar, Button, Dialog, LoadError, Notice, PersonAvatar, Ribbon, StatusPill, errorText, useLoad, useToast,
 } from '../ui';
 
 /**
@@ -20,7 +22,8 @@ import {
 type Run = <R = any>(action: string, args?: Record<string, unknown>, optimistic?: (d: GroupDetail) => GroupDetail) => Promise<R>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export function GroupPage({ id }: { id: string }) {
-  const { data, error, loading, reload, setData } = useLoad(() => rpc<GroupDetail>('group_get', { p_group: id }), [id], `group:${id}`);
+  const page = pages.group(id);
+  const { data, error, loading, reload, setData } = useLoad(page.load, [id], page.key);
   const latest = useRef(data);
   latest.current = data;
   const run = useCallback<Run>(async (action, args = {}, optimistic) => {
@@ -40,7 +43,7 @@ export function GroupPage({ id }: { id: string }) {
     }
   }, [id, setData]);
 
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <GroupSkeleton />;
   if (error && !data) {
     return (
       <div className="narrow">

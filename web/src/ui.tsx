@@ -212,11 +212,16 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = [], cacheKe
     if (keyRef.current) pageCache.set(keyRef.current, d);
     setDataState(d);
   }, []);
+  const first = useRef(true);
   const reload = useCallback(async () => {
     const n = ++seq.current;
     setLoading(true);
     try {
-      const d = await load();
+      // On first load, join a prefetch that is already on its way.
+      const ahead = first.current && keyRef.current ? pageCache.inflight<T>(keyRef.current) : undefined;
+      first.current = false;
+      const key = keyRef.current;
+      const d = (ahead && (await ahead)) || (await (key ? pageCache.loading(key, load()) : load()));
       if (n === seq.current) {
         setData(d);
         setError(null);
@@ -230,6 +235,10 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = [], cacheKe
   useEffect(() => {
     reload();
   }, [reload]);
+  // A load that finishes after the page has closed (e.g. after signing out) is dropped.
+  useEffect(() => () => {
+    seq.current++;
+  }, []);
   return { data, error, loading, reload, setData };
 }
 

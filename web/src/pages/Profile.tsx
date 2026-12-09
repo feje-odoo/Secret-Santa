@@ -3,9 +3,10 @@ import { rpc, type Me, type Preferences } from '../api';
 import { track } from '../analytics';
 import { useAuth, useMe } from '../auth';
 import { AvatarPicker, type AvatarChoice } from '../components/AvatarPicker';
-import { CountryList } from '../countries';
+import { CountrySelect, canonicalCountry } from '../countries';
+import { CardSkeleton } from '../components/Skeleton';
 import { tidyCountry } from '../format';
-import { Button, Field, LoadError, PageHeader, Spinner, errorText, useLoad, useToast } from '../ui';
+import { Button, Field, LoadError, PageHeader, errorText, useLoad, useToast } from '../ui';
 
 export function Profile() {
   const me = useMe();
@@ -14,7 +15,7 @@ export function Profile() {
   const prefs = useLoad(() => rpc<Preferences>('preferences_get'), [], 'prefs');
   const [name, setName] = useState(me.display_name);
   const [department, setDepartment] = useState(me.department ?? '');
-  const [country, setCountry] = useState(me.country ?? '');
+  const [country, setCountry] = useState(canonicalCountry(me.country));
   const [avatar, setAvatar] = useState<AvatarChoice>({
     emoji: me.avatar_emoji ?? null, bg: me.avatar_bg ?? null, sticker: me.avatar_sticker ?? null,
   });
@@ -82,8 +83,7 @@ export function Profile() {
         </Field>
         <div className="form-row">
           <Field id="p-country" label="Country">
-            <input id="p-country" value={country} onChange={(e) => setCountry(e.target.value)} onBlur={() => setCountry(tidyCountry(country))} maxLength={60} autoComplete="off" list="countries" placeholder="Start typing your country" required />
-            <CountryList />
+            <CountrySelect id="p-country" value={country} onChange={setCountry} required />
           </Field>
           <Field id="p-dept" label="Team">
             <input id="p-dept" value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={60} />
@@ -93,7 +93,7 @@ export function Profile() {
       </form>
 
       {prefs.error ? <LoadError error={prefs.error} retry={prefs.reload} /> : null}
-      {!p ? (prefs.loading ? <Spinner /> : null) : (
+      {!p ? (prefs.loading ? <CardSkeleton lines={5} /> : null) : (
         <form className="card form-stack" onSubmit={savePrefs}>
           <h2>Your wishlist</h2>
           <p className="muted">Only the person who draws you can see this, in every group you’re in.</p>

@@ -67,7 +67,7 @@ async function signIn(p, startUrl = APP) {
       await page.getByRole('button', { name: /let’s go/i }).click();
       await page.getByText(/add the country you’re based in/i).waitFor();
     }
-    await countryBox.fill(p.country);
+    await countryBox.selectOption({ label: p.country });
     await page.getByRole('textbox', { name: /^team/i }).fill(p.dept);
     await page.getByRole('tab', { name: 'Festive' }).click();
     await page.getByRole('button', { name: '🎅' }).first().click();
@@ -131,7 +131,7 @@ try {
   // --- Members join via the link -------------------------------------------
   const members = [
     await person('Sam', { mobile: true, dept: 'Sales' }),
-    await person('Priya', { dept: 'Marketing', country: 'india' }),
+    await person('Priya', { dept: 'Marketing', country: 'India' }),
     await person('Tom', { dept: 'Sales' }),
   ];
   for (const m of members) {
@@ -238,7 +238,7 @@ try {
   await priya.page.goto(`${APP}#/groups/new`);
   await priya.page.getByLabel('Group name').fill('Pune Mince Pies');
   await priya.page.getByLabel('Exchange date').fill(exchange);
-  if ((await priya.page.getByLabel('Country').inputValue()) !== 'India') throw new Error('country should be tidied to "India"');
+  if ((await priya.page.getByLabel('Country').inputValue()) !== 'India') throw new Error('group country should default to India');
   await priya.page.getByRole('button', { name: /create group/i }).click();
   await priya.page.getByRole('heading', { name: 'Pune Mince Pies' }).waitFor();
   // Organisers can schedule the draw from the group page.

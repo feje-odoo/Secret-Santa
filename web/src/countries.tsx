@@ -26,11 +26,40 @@ export const COUNTRIES = [
   'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe',
 ];
 
-/** A <datalist> of country names for any country input (list="countries"). */
-export function CountryList() {
+const ALIASES: Record<string, string> = {
+  uk: 'United Kingdom', 'great britain': 'United Kingdom', england: 'United Kingdom', scotland: 'United Kingdom',
+  wales: 'United Kingdom', usa: 'United States', us: 'United States', 'united states of america': 'United States',
+  america: 'United States', turkey: 'Türkiye', holland: 'Netherlands', 'the netherlands': 'Netherlands',
+  'czech republic': 'Czechia', uae: 'United Arab Emirates', 'ivory coast': 'Côte d’Ivoire', 'cote d\'ivoire': 'Côte d’Ivoire',
+  'côte d\'ivoire': 'Côte d’Ivoire', burma: 'Myanmar', swaziland: 'Eswatini', 'east timor': 'Timor-Leste',
+  korea: 'South Korea', 'republic of korea': 'South Korea', drc: 'Democratic Republic of the Congo',
+  'republic of the congo': 'Congo', macedonia: 'North Macedonia', 'cabo verde': 'Cape Verde', belgique: 'Belgium',
+  'belgië': 'Belgium', deutschland: 'Germany', españa: 'Spain', bharat: 'India',
+};
+
+/** The list's spelling of a country someone typed before there was a list, if we know it. */
+export function canonicalCountry(value: string | null | undefined): string {
+  const v = (value ?? '').trim();
+  if (!v) return '';
+  const low = v.toLowerCase();
+  return COUNTRIES.find((c) => c.toLowerCase() === low) ?? ALIASES[low] ?? v;
+}
+
+/**
+ * A country dropdown. An older free-text value that isn't on the list stays
+ * selectable, so saving a profile never changes it by surprise.
+ */
+export function CountrySelect({ id, value, onChange, required, emptyLabel = 'Choose your country…', invalid }: {
+  id: string; value: string; onChange: (v: string) => void; required?: boolean; emptyLabel?: string; invalid?: boolean;
+}) {
+  const current = canonicalCountry(value);
+  const extra = current && !COUNTRIES.includes(current) ? current : null;
   return (
-    <datalist id="countries">
-      {COUNTRIES.map((c) => <option key={c} value={c} />)}
-    </datalist>
+    <select id={id} value={current} onChange={(e) => onChange(e.target.value)} aria-required={required || undefined}
+      aria-invalid={invalid || undefined} autoComplete="country-name">
+      <option value="" disabled={required}>{emptyLabel}</option>
+      {extra ? <option value={extra}>{extra}</option> : null}
+      {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
+    </select>
   );
 }

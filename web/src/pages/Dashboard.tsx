@@ -1,16 +1,18 @@
 // The company page, and home after signing in: start a group, or find one
 // to join. Aggregates only: group names, sizes and progress counts. Never
 // people, pairings or wishlists.
-import { useMemo, useState } from 'react';
-import { groupDo, rpc, type Dashboard, type DashboardGroup } from '../api';
+import { useEffect, useMemo, useState } from 'react';
+import { groupDo, rpc, type DashboardGroup } from '../api';
 import { track } from '../analytics';
 import { useMe } from '../auth';
 import { pageCache } from '../cache';
 import { BarList, MeterList } from '../components/charts';
+import { CompanySkeleton } from '../components/Skeleton';
+import { pages, warmGroups, warmOnHover } from '../loaders';
 import { config } from '../config';
 import { budget, countdown, formatDate } from '../format';
 import { Link, navigate } from '../router';
-import { Button, Empty, LoadError, Spinner, StatusPill, errorText, useLoad, useToast } from '../ui';
+import { Button, Empty, LoadError, StatusPill, errorText, useLoad, useToast } from '../ui';
 
 type Stage = 'active' | 'joinable' | 'completed' | 'all';
 const STAGES: [Stage, string][] = [['active', 'Active'], ['joinable', 'Open to join'], ['completed', 'Finished'], ['all', 'All']];
@@ -21,7 +23,11 @@ const canJoin = (g: DashboardGroup) => (g.status === 'open' || g.status === 'dra
 
 export function DashboardPage() {
   const me = useMe();
-  const { data, error, loading, reload, setData } = useLoad(() => rpc<Dashboard>('dashboard'), [], 'dashboard');
+  const { data, error, loading, reload, setData } = useLoad(pages.dashboard.load, [], pages.dashboard.key);
+  // The groups I'm in are the ones I'm most likely to open next.
+  useEffect(() => {
+    if (data) warmGroups(data.groups.filter((g) => g.is_member), 4);
+  }, [data]);
   const [q, setQ] = useState('');
   const [country, setCountry] = useState('all');
   const [dept, setDept] = useState('all');
@@ -47,7 +53,7 @@ export function DashboardPage() {
 
   const filtered = (k: string, v: string) => track('dashboard_filtered', { filter: k, value: k === 'search' ? 'text' : v });
 
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <CompanySkeleton />;
   if (error && !data) return <div className="narrow"><LoadError error={error} retry={reload} /></div>;
   if (!data) return null;
 
@@ -283,7 +289,7 @@ function CardAction({ g, onChange }: { g: DashboardGroup; onChange: (patch: Part
   }
 
   if (g.is_member) {
-    return <div className="gcard-action"><Link to={`/g/${g.id}`} className="btn btn-secondary btn-small">Open group →</Link></div>;
+    return <div className="gcard-action"><Link to={`/g/${g.id}`} className="btn btn-secondary btn-small" {...warmOnHover(g.id)}>Open group →</Link></div>;
   }
   // Drawn groups only take people while a re-draw is pending.
   if (g.status !== 'open' && (g.join_blocker || g.status !== 'drawn')) return null;

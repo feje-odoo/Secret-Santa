@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { returnTo, useAuth } from './auth';
 import { Nav } from './components/Nav';
 import { config, isConfigured } from './config';
-import { Admin } from './pages/Admin';
+import { session } from './api';
+import { pageFor, prefetch, warmUp } from './loaders';
 import { DashboardPage } from './pages/Dashboard';
 import { GroupForm } from './pages/GroupForm';
 import { GroupPage } from './pages/Group';
@@ -21,9 +22,30 @@ import { SignIn } from './pages/SignIn';
 import { match, navigate, usePath } from './router';
 import { Spinner } from './ui';
 
+// Only admins open this, and it carries the charts: load it on demand.
+const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
+
 export function App() {
   const auth = useAuth();
   const path = usePath();
+
+  // Returning without a cached profile: load this page while the session is
+  // checked, instead of one after the other.
+  useState(() => {
+    const page = auth.status === 'loading' && session.get() ? pageFor(path) : null;
+    if (page) prefetch(page);
+  });
+  // Once in: refresh my groups and updates in the background.
+  const warmed = useRef(false);
+  const ready = auth.status === 'signed_in' && auth.me.onboarded;
+  useEffect(() => {
+    if (!ready || warmed.current) return;
+    const t = setTimeout(() => {
+      warmed.current = true;
+      warmUp();
+    }, 600);
+    return () => clearTimeout(t);
+  }, [ready]);
 
   useEffect(() => {
     document.title = config.appName;
@@ -71,7 +93,7 @@ function route(path: string) {
   if (path === '/profile') return <Profile />;
   if (path === '/settings') return <Settings />;
   if (path === '/notifications') return <Notifications />;
-  if (path === '/admin') return <Admin />;
+  if (path === '/admin') return <Suspense fallback={<Spinner />}><Admin /></Suspense>;
   if (path === '/privacy') return <Privacy />;
   if (path === '/help') return <Help />;
   return <NotFound />;

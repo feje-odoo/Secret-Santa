@@ -1,15 +1,21 @@
-import { rpc, type GroupSummary, type Preferences } from '../api';
+import { useEffect } from 'react';
+import type { GroupSummary } from '../api';
 import { useMe } from '../auth';
+import { GroupsSkeleton } from '../components/Skeleton';
+import { pages, warmGroups, warmOnHover } from '../loaders';
 import { countdown, formatDate } from '../format';
 import { Link } from '../router';
-import { Empty, LoadError, Spinner, StatusPill, useLoad } from '../ui';
+import { Empty, LoadError, StatusPill, useLoad } from '../ui';
 
 export function Home() {
   const me = useMe();
-  const { data, error, loading, reload } = useLoad(async () => {
-    const [groups, prefs] = await Promise.all([rpc<GroupSummary[]>('groups_mine'), rpc<Preferences>('preferences_get')]);
-    return { groups, prefs };
-  }, [], 'groups_mine');
+  const { data: groups, error, loading, reload } = useLoad(pages.groupsMine.load, [], pages.groupsMine.key);
+  // Old cached shape ({ groups, prefs }) from before this version: ignore it.
+  const data = Array.isArray(groups) ? { groups } : null;
+  // Start loading the groups people are most likely to open.
+  useEffect(() => {
+    if (data) warmGroups(data.groups);
+  }, [groups]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const firstName = me.display_name.split(' ')[0];
   return (
@@ -22,12 +28,12 @@ export function Home() {
         <Link to="/groups/new" className="btn btn-primary">+ Start a group</Link>
       </header>
 
-      {loading && !data ? <Spinner /> : null}
+      {loading && !data ? <GroupsSkeleton /> : null}
       {error ? <LoadError error={error} retry={reload} /> : null}
 
       {data ? (
         <>
-          {data.prefs.wishlist.trim() === '' ? (
+          {me.has_wishlist === false && data.groups.some((g) => g.status === 'open' || g.status === 'drawn') ? (
             <Link to="/profile" className="nudge-card">
               <span className="nudge-icon" aria-hidden>📝</span>
               <span>
@@ -70,7 +76,7 @@ function GroupTag({ g, i }: { g: GroupSummary; i: number }) {
 
   return (
     <li className="gift-tag" style={{ animationDelay: `${i * 60}ms` }}>
-      <a href={`#/g/${g.id}`} className="gift-tag-link">
+      <a href={`#/g/${g.id}`} className="gift-tag-link" {...warmOnHover(g.id)}>
         <span className="tag-hole" aria-hidden />
         <span className="gift-tag-emoji" aria-hidden>{g.emoji}</span>
         <span className="gift-tag-body">

@@ -1,12 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { groupDo, rpc, type GroupDetail, type RevealMode } from '../api';
 import { useMe } from '../auth';
 import { pageCache } from '../cache';
-import { CountryList } from '../countries';
+import { CountrySelect, canonicalCountry } from '../countries';
+import { CardSkeleton } from '../components/Skeleton';
 import { config } from '../config';
 import { tidyCountry, todayIso } from '../format';
 import { Link, navigate } from '../router';
-import { Button, Field, LoadError, Notice, PageHeader, Spinner, errorText, useLoad, useToast } from '../ui';
+import { Button, Field, LoadError, Notice, PageHeader, errorText, useLoad, useToast } from '../ui';
 
 const EMOJIS = ['🎁', '🎄', '⛄', '🦌', '🌟', '🍪', '🧦', '🔔', '🍷', '☕', '🎅', '❄️'];
 const CURRENCIES = ['GBP', 'EUR', 'USD', 'CAD', 'AUD', 'INR', 'SGD', 'CHF', 'SEK', 'PLN'];
@@ -32,16 +33,19 @@ export function GroupForm({ groupId }: { groupId?: string }) {
   const toast = useToast();
   const me = useMe();
   const existing = useLoad(async () => (groupId ? rpc<GroupDetail>('group_get', { p_group: groupId }) : null), [groupId], groupId ? `group:${groupId}` : undefined);
-  const [form, setForm] = useState<Form>(() => blank(me.country ?? ''));
+  const [form, setForm] = useState<Form>(() => blank(canonicalCountry(me.country)));
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Fill the form once: a background refresh must not overwrite what's being typed.
+  const filled = useRef(false);
   useEffect(() => {
     const g = existing.data?.group;
-    if (!g) return;
+    if (!g || filled.current) return;
+    filled.current = true;
     setForm({
-      name: g.name, description: g.description, emoji: g.emoji, department: g.department ?? '', country: g.country ?? '',
+      name: g.name, description: g.description, emoji: g.emoji, department: g.department ?? '', country: canonicalCountry(g.country),
       budget_min: g.budget_min?.toString() ?? '', budget_max: g.budget_max?.toString() ?? '', currency: g.currency,
       exchange_date: g.exchange_date, draw_date: g.draw_date ?? '', signup_deadline: g.signup_deadline ?? '',
       max_participants: g.max_participants?.toString() ?? '', open_to_all: g.open_to_all,
@@ -83,7 +87,7 @@ export function GroupForm({ groupId }: { groupId?: string }) {
     }
   }
 
-  if (editing && existing.loading && !existing.data) return <Spinner />;
+  if (editing && existing.loading && !existing.data) return <div className="narrow"><CardSkeleton lines={8} /></div>;
   if (editing && existing.error) return <div className="narrow"><LoadError error={existing.error} retry={existing.reload} /></div>;
   if (editing && existing.data && existing.data.group.status !== 'open') {
     return (
@@ -130,8 +134,7 @@ export function GroupForm({ groupId }: { groupId?: string }) {
 
         <div className="form-row">
           <Field id="g-country" label="Country" hint="Helps people find groups near them.">
-            <input id="g-country" value={form.country} onChange={(e) => set('country', e.target.value)} onBlur={() => set('country', tidyCountry(form.country))} maxLength={60} placeholder="Start typing a country" autoComplete="off" list="countries" />
-            <CountryList />
+            <CountrySelect id="g-country" value={form.country} onChange={(v) => set('country', v)} emptyLabel="No particular country" />
           </Field>
           <Field id="g-dept" label="Team (optional)" hint="Lets people filter by team.">
             <input id="g-dept" value={form.department} onChange={(e) => set('department', e.target.value)} maxLength={60} placeholder="e.g. Sales" />
