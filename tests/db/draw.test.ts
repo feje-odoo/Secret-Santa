@@ -156,9 +156,8 @@ describe('group draw', () => {
     const pairs = await db.sql('select giver_id::text, receiver_id::text from app.assignments where group_id = $1', [gid]);
     expect(pairs.find((p) => p.giver_id === uo)!.receiver_id).toBe(ub);
 
-    // Cannot draw twice, and membership is locked.
+    // Cannot draw twice (leaving after the draw is covered in redraw.test.ts).
     await expect(db.call('group_draw', { p_session: org, p_group: gid })).rejects.toMatchObject({ code: 'wrong_stage' });
-    await expect(db.call('group_leave', { p_session: a, p_group: gid })).rejects.toMatchObject({ code: 'wrong_stage' });
   });
 
   it('leaves out an organiser who is not participating', async () => {
