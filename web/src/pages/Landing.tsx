@@ -1,3 +1,4 @@
+import { Emoji } from '../ui';
 import { config } from '../config';
 import { Link } from '../router';
 import { GoogleSignInButton, PrivacyPoints, useWarmUp } from './SignIn';
@@ -10,7 +11,7 @@ export function Landing() {
       <section className="welcome-card">
         <div className="welcome-art" aria-hidden>
           <span className="parcel parcel-mini parcel-a"><span className="parcel-bow" /></span>
-          <span className="welcome-mark">🎁</span>
+          <span className="welcome-mark"><Emoji e="🎁" /></span>
           <span className="parcel parcel-mini parcel-b"><span className="parcel-bow" /></span>
         </div>
         <p className="eyebrow">{config.appName}{org ? ` · ${org}` : ''}</p>
@@ -28,9 +29,9 @@ export function Landing() {
       </section>
 
       <ol className="mini-steps" aria-label="How it works">
-        <li><span aria-hidden>👋</span><span><strong>Join</strong> a group, or start one</span></li>
-        <li><span aria-hidden>🎲</span><span><strong>Draw</strong> names in secret</span></li>
-        <li><span aria-hidden>🎁</span><span><strong>Gift</strong> and celebrate</span></li>
+        <li><span aria-hidden><Emoji e="👋" /></span><span><strong>Join</strong> a group, or start one</span></li>
+        <li><span aria-hidden><Emoji e="🎲" /></span><span><strong>Draw</strong> names in secret</span></li>
+        <li><span aria-hidden><Emoji e="🎁" /></span><span><strong>Gift</strong> and celebrate</span></li>
       </ol>
       <p className="fine center"><Link to="/privacy">How we handle your data</Link></p>
     </div>

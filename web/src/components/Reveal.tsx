@@ -1,7 +1,7 @@
 // The reveal moment: a wrapped gift box. Tap to untie the ribbon, the lid
 // lifts and a gift tag with your recipient's name slides out.
 import { useState } from 'react';
-import { Avatar } from '../ui';
+import { Avatar, Emoji } from '../ui';
 import { burst } from './confetti';
 
 export function Reveal({ name, emoji, bg, sticker, onRevealed, onContinue }: {
@@ -35,7 +35,7 @@ export function Reveal({ name, emoji, bg, sticker, onRevealed, onContinue }: {
           <span className="reveal-to">You’re gifting</span>
           <Avatar name={name} emoji={emoji} bg={bg} sticker={sticker} size="xl" />
           <strong className="reveal-name">{name}</strong>
-          <span className="reveal-shh">🤫 Keep it secret!</span>
+          <span className="reveal-shh"><Emoji e="🤫" /> Keep it secret!</span>
           <button className="btn btn-primary btn-small reveal-continue" onClick={onContinue}>
             See {name.split(' ')[0]}’s wishlist →
           </button>

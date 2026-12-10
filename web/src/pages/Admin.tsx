@@ -6,7 +6,7 @@ import { useMe } from '../auth';
 import { BarList, Columns, MeterList, StatTile } from '../components/charts';
 import { formatDate, relativeTime } from '../format';
 import { Link } from '../router';
-import { Button, Empty, Field, LoadError, Notice, PageHeader, Spinner, StatusPill, errorText, useLoad, useToast } from '../ui';
+import { Button, Empty, Field, LoadError, Notice, PageHeader, Spinner, StatusPill, errorText, useLoad, useToast, Emoji } from '../ui';
 import type { GroupStatus } from '../api';
 
 type Analytics = {
@@ -223,7 +223,7 @@ function GroupsTab() {
         <tbody>
           {data.map((g) => (
             <tr key={g.id}>
-              <th scope="row">{g.emoji} {g.name}<span className="muted small"> {g.private ? '🔒 private ' : ''}{g.department ?? ''}</span></th>
+              <th scope="row"><Emoji e={g.emoji} /> {g.name}<span className="muted small"> {g.private ? '🔒 private ' : ''}{g.department ?? ''}</span></th>
               <td><StatusPill status={g.status} needsRedraw={g.needs_redraw} /></td>
               <td>{g.members}</td>
               <td>{formatDate(g.exchange_date)}</td>

@@ -290,6 +290,11 @@ try {
   if (!(await sam.page.locator('.feed-list li').first().innerText()).includes('gave')) throw new Error('gift list should name Santas after the close');
   await sam.page.locator('.guess-results').scrollIntoViewIfNeeded();
   await shot(sam.page, '10b-guess-results-mobile');
+  await sam.page.evaluate(() => localStorage.setItem('ss.theme', 'dark'));
+  await sam.page.reload();
+  await sam.page.locator('.stepper').waitFor();
+  await shot(sam.page, '10c-group-dark-mobile');
+  await sam.page.evaluate(() => localStorage.removeItem('ss.theme'));
   step('guess results and named gift list after the close');
   await olive.page.getByRole('radio', { name: '5 out of 5' }).click();
   step('group completed and rated');
@@ -317,6 +322,18 @@ try {
   }
   await vera.page.getByRole('button', { name: /all groups|^all$/i }).first().click();
   await shot(vera.page, '11-company');
+  // Company stats start folded under one line.
+  if (await vera.page.getByText('Active groups').isVisible()) throw new Error('company stats should start folded');
+  await vera.page.getByText('Company stats').click();
+  await vera.page.getByText('Active groups').waitFor();
+  await shot(vera.page, '11f-company-stats');
+  // The theme switch in the top bar: device setting → light → dark.
+  await vera.page.getByRole('button', { name: /^theme:/i }).click();
+  await vera.page.getByRole('button', { name: /^theme: light/i }).click();
+  if ((await vera.page.evaluate(() => document.documentElement.dataset.theme)) !== 'dark') throw new Error('theme switch should reach dark');
+  await shot(vera.page, '11g-company-dark');
+  await vera.page.getByRole('button', { name: /^theme: dark/i }).click();
+  step('company stats fold, theme switch');
   await vera.page.getByRole('button', { name: /^India/ }).click();
   await vera.page.locator('.gcard-grid').getByText('Pune Mince Pies').first().waitFor();
   if (await vera.page.locator('.gcard-grid').getByText('Sales Team Elves').count()) throw new Error('country filter did not filter');
@@ -347,7 +364,7 @@ try {
   await shot(tom.page, '13b-private-option');
   await tom.page.getByRole('button', { name: /create group/i }).click();
   await tom.page.getByRole('heading', { name: 'Ghent Gift Gang' }).waitFor();
-  await tom.page.locator('.group-hero-meta').getByText('🔒 Private').waitFor();
+  await tom.page.locator('.group-hero-meta').getByText('Private', { exact: true }).waitFor();
   const ghentInvite = await tom.page.getByLabel('Invite link', { exact: true }).inputValue();
   // Private: not on the Company page for anyone outside it.
   await vera.page.goto(`${APP}#/`);
@@ -364,7 +381,7 @@ try {
   // Members see it on the Company page, marked private.
   await vera.page.goto(`${APP}#/`);
   await vera.page.getByRole('button', { name: /all groups|^all$/i }).first().click();
-  await vera.page.locator('.gcard', { hasText: 'Ghent Gift Gang' }).getByText('🔒 Private · You’re in').waitFor();
+  await vera.page.locator('.gcard', { hasText: 'Ghent Gift Gang' }).getByText('Private · You’re in').waitFor();
   await shot(vera.page, '13c-private-member-card');
   await vera.page.goto(tom.page.url());
   const ghentUrl = tom.page.url();

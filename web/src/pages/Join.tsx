@@ -4,7 +4,7 @@ import { pageCache } from '../cache';
 import { CardSkeleton } from '../components/Skeleton';
 import { budget, countdown, formatDate } from '../format';
 import { Link, navigate } from '../router';
-import { Button, Empty, Notice, errorText, useLoad } from '../ui';
+import { Button, Empty, Notice, errorText, useLoad, Emoji } from '../ui';
 
 type Preview = {
   id: string; name: string; description: string; emoji: string; department: string | null;
@@ -60,7 +60,7 @@ export function Join({ kind, token }: { kind: string; token: string }) {
         <span className="tag-hole" aria-hidden />
         <p className="eyebrow">You’re invited</p>
         <div className="invite-title">
-          <span className="invite-emoji" aria-hidden>{data.emoji}</span>
+          <span className="invite-emoji" aria-hidden><Emoji e={data.emoji} /></span>
           <h1>{data.name}</h1>
         </div>
         {data.description ? <p className="lede">{data.description}</p> : null}

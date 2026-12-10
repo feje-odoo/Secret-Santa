@@ -5,6 +5,41 @@ import {
 import { ApiError } from './api';
 import type { GroupStatus, Person } from './api';
 import { pageCache } from './cache';
+import { EMOJI_FILES } from './emoji-list';
+
+// ---------------------------------------------------------------------------
+// Emoji: Fluent Emoji images (MIT, Microsoft) so they look the same, and
+// polished, on every device. Anything without an image stays a normal emoji.
+// ---------------------------------------------------------------------------
+
+const emojiCode = (e: string) => [...e].map((c) => c.codePointAt(0)!.toString(16)).filter((x) => x !== 'fe0f').join('-');
+
+/** One emoji as an image, sized to the surrounding text (1.2em). Decorative unless given a label. */
+export function Emoji({ e, label, className = '' }: { e: string | null | undefined; label?: string; className?: string }) {
+  if (!e) return null;
+  const code = emojiCode(e);
+  if (!EMOJI_FILES.has(code)) {
+    return <span className={`emo-text ${className}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>{e}</span>;
+  }
+  return (
+    <img className={`emo ${className}`} src={`./emoji/${code}.svg`} alt={label ?? ''} aria-hidden={label ? undefined : true}
+      draggable={false} decoding="async" loading="lazy" width={20} height={20} />
+  );
+}
+
+const EMOJI_RE = /(\p{Extended_Pictographic}(?:\uFE0F)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F)?)*)/u;
+
+/** Text with its emoji drawn as images; the emoji stay in the accessible text. */
+export function EmojiText({ text }: { text: string | null | undefined }) {
+  if (!text) return null;
+  const parts = text.split(EMOJI_RE);
+  if (parts.length === 1) return <>{text}</>;
+  return (
+    <>
+      {parts.map((part, i) => (i % 2 === 1 && EMOJI_FILES.has(emojiCode(part)) ? <Emoji key={i} e={part} label={part} /> : part))}
+    </>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Buttons, fields, cards
@@ -64,7 +99,7 @@ export function Notice({ kind = 'info', children }: { kind?: 'info' | 'error' | 
 export function Empty({ icon, title, children }: { icon: string; title: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="empty-icon" aria-hidden>{icon}</div>
+      <div className="empty-icon" aria-hidden><Emoji e={icon} /></div>
       <h3>{title}</h3>
       {children}
     </div>
@@ -82,8 +117,8 @@ export function Avatar({ name, emoji, bg, sticker, size = 'md' }: {
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   return (
     <span className={`avatar avatar-${size}${bg ? ` avatar-bg-${bg}` : ''}`} style={{ ['--hue' as string]: h }} aria-hidden>
-      <span className="avatar-face">{emoji || initial}</span>
-      {sticker ? <span className="avatar-sticker">{sticker}</span> : null}
+      <span className="avatar-face">{emoji ? <Emoji e={emoji} /> : initial}</span>
+      {sticker ? <span className="avatar-sticker"><Emoji e={sticker} /></span> : null}
     </span>
   );
 }
@@ -179,7 +214,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={`toast toast-${t.kind}`}>{t.text}</div>
+          <div key={t.id} className={`toast toast-${t.kind}`}>{typeof t.text === 'string' ? <EmojiText text={t.text} /> : t.text}</div>
         ))}
       </div>
     </ToastCtx.Provider>

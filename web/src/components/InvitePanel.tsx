@@ -65,7 +65,7 @@ export function InvitePanel({ groupId, groupName, token, onInvited, canEmail = t
       {url ? (
         <div className="invite-link">
           <input readOnly value={url} aria-label="Invite link" onFocus={(e) => e.target.select()} />
-          <Button variant="gold" small onClick={copy}>Copy link</Button>
+          <Button variant="secondary" small onClick={copy}>Copy link</Button>
           {canShare ? <Button variant="secondary" small onClick={share}>Share…</Button> : null}
         </div>
       ) : (

@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { track } from '../analytics';
 import { config } from '../config';
 import { Link } from '../router';
-import { PageHeader } from '../ui';
+import { PageHeader, Emoji } from '../ui';
 
 /** How to use the app, start to finish. Reached from the "?" in the corner. */
 export function Help() {
@@ -17,10 +17,10 @@ export function Help() {
       </p>
 
       <ol className="help-steps" aria-label="The four steps">
-        <li><span aria-hidden>👥</span><strong>Join or start a group</strong></li>
-        <li><span aria-hidden>📝</span><strong>Write your wishlist</strong></li>
-        <li><span aria-hidden>🎲</span><strong>Names are drawn</strong></li>
-        <li><span aria-hidden>🎁</span><strong>Buy, give, reveal</strong></li>
+        <li><span aria-hidden><Emoji e="👥" /></span><strong>Join or start a group</strong></li>
+        <li><span aria-hidden><Emoji e="📝" /></span><strong>Write your wishlist</strong></li>
+        <li><span aria-hidden><Emoji e="🎲" /></span><strong>Names are drawn</strong></li>
+        <li><span aria-hidden><Emoji e="🎁" /></span><strong>Buy, give, reveal</strong></li>
       </ol>
 
       <Topic icon="👋" title="Getting started">
@@ -49,7 +49,7 @@ export function Help() {
           <li>On the Company page, tap <strong>Start a group</strong>. Give it a name, the day you’ll swap gifts and a budget. Everything else is optional.</li>
           <li>
             <strong>Who can see and join</strong>: everyone can see it and ask to join (you approve), everyone can join
-            straight away, or <strong>🔒 Private</strong>. A private group isn’t listed on the Company page, and only
+            straight away, or <strong><Emoji e="🔒" /> Private</strong>. A private group isn’t listed on the Company page, and only
             people with its invite link can join. Company-wide totals still count it, but never show its name.
           </li>
           <li>You can switch a group between public and private any time before the draw with <strong>Edit details</strong>.</li>
@@ -174,7 +174,7 @@ export function Help() {
 function Topic({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
   return (
     <details className="help-topic" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && track('help_topic_opened', { topic: title })}>
-      <summary><span aria-hidden>{icon}</span> {title}</summary>
+      <summary><span aria-hidden><Emoji e={icon} /></span> {title}</summary>
       <div className="help-body">{children}</div>
     </details>
   );

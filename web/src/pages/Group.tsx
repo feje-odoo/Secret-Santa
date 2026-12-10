@@ -12,8 +12,7 @@ import { budget, countdown, daysUntil, formatDate, relativeTime, todayIso } from
 import { Link, navigate } from '../router';
 import { GiftFeed, GiftNotesCard, GuessCard, GuessResults, MessagesCard, ThanksReceived, WishLinks, WishesCard } from './GroupFun';
 import {
-  Avatar, Button, Dialog, LoadError, Notice, PersonAvatar, Ribbon, StatusPill, errorText, useLoad, useToast,
-} from '../ui';
+  Avatar, Button, Dialog, LoadError, Notice, PersonAvatar, Ribbon, StatusPill, errorText, useLoad, useToast, Emoji } from '../ui';
 
 /**
  * Run a group action. One round trip: the server answers with the group as
@@ -70,7 +69,7 @@ function GroupView({ d, reload, run }: { d: GroupDetail; reload: () => Promise<v
   return (
     <div className="page group-page">
       <header className="group-hero">
-        <span className="group-hero-emoji" aria-hidden>{g.emoji}</span>
+        <span className="group-hero-emoji" aria-hidden><Emoji e={g.emoji} /></span>
         <div className="group-hero-text">
           <p className="eyebrow">
             <Link to="/groups">My groups</Link> <span aria-hidden>/</span> {g.department ?? 'Secret Santa'}
@@ -79,8 +78,8 @@ function GroupView({ d, reload, run }: { d: GroupDetail; reload: () => Promise<v
           <div className="group-hero-meta">
             <StatusPill status={g.status} needsRedraw={g.needs_redraw} exchangeDate={g.exchange_date} />
             {isOrganiser ? <span className="pill pill-ghost">You organise this</span> : null}
-            {g.private ? <span className="pill pill-ghost" title="Hidden from the Company page. People join by invite.">🔒 Private</span> : null}
-            {g.country ? <span className="pill pill-ghost">📍 {g.country}</span> : null}
+            {g.private ? <span className="pill pill-ghost" title="Hidden from the Company page. People join by invite."><Emoji e="🔒" /> Private</span> : null}
+            {g.country ? <span className="pill pill-ghost"><Emoji e="📍" /> {g.country}</span> : null}
           </div>
           {g.description ? <p className="lede">{g.description}</p> : null}
         </div>
@@ -88,7 +87,7 @@ function GroupView({ d, reload, run }: { d: GroupDetail; reload: () => Promise<v
       </header>
 
       <dl className="facts facts-strip">
-        <div><dt>Exchange</dt><dd>{formatDate(g.exchange_date)}<span className="muted"> · {countdown(g.exchange_date)}</span></dd></div>
+        <div><dt>Exchange</dt><dd>{formatDate(g.exchange_date)}<span className="facts-rel">{countdown(g.exchange_date)}</span></dd></div>
         <div><dt>Budget</dt><dd>{budget(g.budget_min, g.budget_max, g.currency)}</dd></div>
         <div><dt>People</dt><dd>{d.members.length}{g.max_participants ? ` / ${g.max_participants}` : ''}</dd></div>
         {g.status === 'open' ? (
@@ -149,25 +148,48 @@ function DrawSteps({ d }: { d: GroupDetail }) {
   const g = d.group;
   const exchangeDay = daysUntil(g.exchange_date) <= 0;
   const current = g.status === 'open' ? 0 : g.status === 'completed' ? 4 : exchangeDay ? 3 : 2;
-  const steps = [
-    ['Gather people', g.status === 'open' ? `${d.readiness?.participants ?? d.members.length} taking part` : 'Done'],
-    ['Draw names', g.status === 'open' ? (g.draw_date ? formatDate(g.draw_date) : 'Organiser decides') : 'Done'],
-    ['Unwrap & shop', g.status === 'drawn' && !exchangeDay ? `${d.progress.given} of ${d.progress.participants} given` : current > 2 ? 'Done' : 'After the draw'],
-    ['Swap & reveal', g.status === 'completed' ? 'Done 🎉' : formatDate(g.exchange_date)],
+  const steps: [string, string, string][] = [
+    ['Gather people', g.status === 'open' ? `${d.readiness?.participants ?? d.members.length} taking part` : 'Done', '👋'],
+    ['Draw names', g.status === 'open' ? (g.draw_date ? formatDate(g.draw_date) : 'Organiser decides') : 'Done', '🎲'],
+    ['Unwrap & shop', g.status === 'drawn' && !exchangeDay ? `${d.progress.given} of ${d.progress.participants} given` : current > 2 ? 'Done' : 'After the draw', '🛍️'],
+    ['Swap & reveal', g.status === 'completed' ? 'Done' : formatDate(g.exchange_date), '🎁'],
   ];
+  const now = steps[Math.min(current, 3)];
   return (
-    <ol className="draw-steps" aria-label="How this group works">
-      {steps.map(([title, sub], i) => (
-        <li key={title} className={i < current ? 'done' : i === current ? 'current' : undefined} aria-current={i === current ? 'step' : undefined}>
-          <span className="draw-step-dot" aria-hidden>{i < current ? '✓' : i + 1}</span>
-          <span className="draw-step-text"><strong>{title}</strong><span>{sub}</span></span>
-        </li>
-      ))}
-    </ol>
+    <section className="stepper" aria-label="How this group works">
+      <ol>
+        {steps.map(([title, sub, icon], i) => {
+          const state = i < current ? 'done' : i === current ? 'current' : 'todo';
+          return (
+            <li key={title} className={`step step-${state}`} aria-current={i === current ? 'step' : undefined}>
+              <span className="step-node" aria-hidden>
+                {state === 'done' ? <CheckIcon /> : <Emoji e={icon} />}
+              </span>
+              <span className="step-text">
+                <strong>{title}</strong>
+                <span className="step-sub">{state === 'done' ? 'Done' : sub}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="stepper-now" aria-hidden>
+        {current > 3
+          ? <>All done. <strong>Merry Christmas!</strong></>
+          : <><span className="stepper-count">Step {current + 1} of 4</span> <strong>{now[0]}</strong> · {now[1]}</>}
+      </p>
+    </section>
   );
 }
 
-/** Organisers: who wants to join, with accept and decline. */
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
 function RequestsCard({ d, run }: { d: GroupDetail; run: Run }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -242,7 +264,7 @@ function DrawPlanner({ d, participants, run }: { d: GroupDetail; participants: n
   return (
     <section className="card card-hero-stage planner" aria-labelledby="planner-title">
       <div className="stage-head">
-        <span className="stage-icon" aria-hidden>🎲</span>
+        <span className="stage-icon" aria-hidden><Emoji e="🎲" /></span>
         <div>
           <h2 id="planner-title">{enough ? 'Ready when you are' : `Invite ${3 - participants} more ${3 - participants === 1 ? 'person' : 'people'} to draw names`}</h2>
           <p className="muted">Check the list below, then draw names now or pick a date for it to happen automatically. After the draw nobody new can join unless someone leaves.</p>
@@ -294,7 +316,7 @@ function ExclusionsBox({ d, onOpen }: { d: GroupDetail; onOpen: () => void }) {
   return (
     <div className="exclusions-box">
       <div className="exclusions-box-head">
-        <span className="exclusions-icon" aria-hidden>🚫</span>
+        <span className="exclusions-icon" aria-hidden><Emoji e="🚫" /></span>
         <div>
           <h3>Exclusions</h3>
           <p className="muted small">
@@ -329,7 +351,7 @@ function WhatNext({ d, participants }: { d: GroupDetail; participants: number })
   return (
     <section className="card card-hero-stage" aria-labelledby="next-title">
       <div className="stage-head">
-        <span className="stage-icon" aria-hidden>⏳</span>
+        <span className="stage-icon" aria-hidden><Emoji e="⏳" /></span>
         <div>
           <h2 id="next-title">{g.draw_date ? `Names are drawn on ${formatDate(g.draw_date)}` : 'Waiting for the draw'}</h2>
           <p className="muted">
@@ -372,7 +394,7 @@ function RedrawCard({ d, participants, run }: { d: GroupDetail; participants: nu
   return (
     <section className="card card-hero-stage">
       <div className="stage-head">
-        <span className="stage-icon" aria-hidden>🔁</span>
+        <span className="stage-icon" aria-hidden><Emoji e="🔁" /></span>
         <div>
           <h2>Re-run the draw</h2>
           <p className="muted">Someone left after the draw. New people can join until you re-draw: share the invite link below if anyone wants to fill the gap. Then everyone gets a new match and gift progress starts again.</p>
@@ -476,8 +498,8 @@ function DrawnStage({ d, run }: { d: GroupDetail; run: Run }) {
               <ThanksReceived text={a.thanks} name={a.receiver.display_name} />
               <WishlistView p={a.receiver.preferences} name={a.receiver.display_name} />
               <div className="budget-line">
-                <span>🎯 Budget <strong>{budget(g.budget_min, g.budget_max, g.currency)}</strong></span>
-                <span>📅 Exchange <strong>{formatDate(g.exchange_date)}</strong> ({countdown(g.exchange_date)})</span>
+                <span><Emoji e="🎯" /> Budget <strong>{budget(g.budget_min, g.budget_max, g.currency)}</strong></span>
+                <span><Emoji e="📅" /> Exchange <strong>{formatDate(g.exchange_date)}</strong> ({countdown(g.exchange_date)})</span>
               </div>
               <div className="gift-steps" role="group" aria-label="Your gift">
                 <GiftStep done={a.purchased} label="I’ve got the gift" busy={busy === 'purchased'} onToggle={() => mark('purchased', !a.purchased)} />
@@ -496,7 +518,7 @@ function DrawnStage({ d, run }: { d: GroupDetail; run: Run }) {
 
       {d.my_gift ? (
         <section className={`card received-card${d.my_gift.received ? ' is-done' : ''}`}>
-          <span className="received-icon" aria-hidden>{d.my_gift.received ? '🎉' : '🎁'}</span>
+          <span className="received-icon" aria-hidden><Emoji e={d.my_gift.received ? '🎉' : '🎁'} /></span>
           <div>
             <h2>{d.my_gift.received ? 'You got your gift!' : 'Has your gift arrived?'}</h2>
             <p className="muted">
@@ -522,7 +544,7 @@ function DrawnStage({ d, run }: { d: GroupDetail; run: Run }) {
           <PairingsList reveal={d.reveal} />
         </section>
       ) : a && !revealing && g.reveal_mode === 'at_close' ? (
-        <p className="muted center small-print">🤫 Everyone’s matches stay secret until the exchange closes.</p>
+        <p className="muted center small-print"><Emoji e="🤫" /> Everyone’s matches stay secret until the exchange closes.</p>
       ) : !a && g.reveal_mode === 'after_unwrap' ? (
         <p className="muted center small-print">Participants see everyone’s matches once they unwrap their own. You’ll see the list when the exchange closes.</p>
       ) : null}
@@ -788,7 +810,7 @@ function OrganiserCard({ d, run }: { d: GroupDetail; run: Run }) {
           {canClose ? (
             <>
               <Button block variant="secondary" small onClick={() => window.confirm('Close the group and show everyone the full reveal?') && act('close', 'group_complete', {}, () => 'Group complete!')} loading={busy === 'close'}>
-                🎉 Close the group and reveal
+                <Emoji e="🎉" /> Close the group and reveal
               </Button>
               <p className="fine">Groups close automatically a week after the exchange date.</p>
             </>
@@ -1005,7 +1027,7 @@ function ShareButton({ name, token }: { name: string; token: string }) {
     track('invite_sent', { channel: 'link', method: 'copy' });
   }
   return (
-    <Button variant="gold" className="hero-share" onClick={share}>🔗 Share invite link</Button>
+    <Button variant="secondary" className="hero-share" onClick={share}><Emoji e="🔗" /> Share invite link</Button>
   );
 }
 
@@ -1013,7 +1035,7 @@ function ShareButton({ name, token }: { name: string; token: string }) {
 function WishlistNudge({ drawn }: { drawn: boolean }) {
   return (
     <div className="wish-nudge" role="note">
-      <span className="wish-nudge-icon" aria-hidden>📝</span>
+      <span className="wish-nudge-icon" aria-hidden><Emoji e="📝" /></span>
       <div>
         <strong>Add your wishlist</strong>
         <p className="muted small">
@@ -1022,7 +1044,7 @@ function WishlistNudge({ drawn }: { drawn: boolean }) {
             : 'Your Secret Santa will see it once names are drawn. A few ideas, sizes or things you love go a long way.'}
         </p>
       </div>
-      <Link to="/profile" className="btn btn-gold btn-small">Write my wishlist</Link>
+      <Link to="/profile" className="btn btn-secondary btn-small">Write my wishlist</Link>
     </div>
   );
 }

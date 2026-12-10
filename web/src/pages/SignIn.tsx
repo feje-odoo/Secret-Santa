@@ -5,7 +5,7 @@ import { config } from '../config';
 import { deviceLabel } from '../device';
 import { claimGoogleResult, hasGoogleResult, startGoogleSignIn, warmUpSignIn } from '../google';
 import { Link, navigate } from '../router';
-import { Button, Field, Notice, errorText } from '../ui';
+import { Button, Field, Notice, errorText, Emoji } from '../ui';
 
 export const SUGGESTED_NAME_KEY = 'ss.suggestedName';
 
@@ -39,7 +39,7 @@ export function PrivacyPoints({ compact }: { compact?: boolean }) {
     <ul className={`trust${compact ? ' trust-compact' : ''}`}>
       {points.map(([icon, title, text]) => (
         <li key={title}>
-          <span className="trust-icon" aria-hidden>{icon}</span>
+          <span className="trust-icon" aria-hidden><Emoji e={icon} /></span>
           <span><strong>{title}</strong>{compact ? null : <span className="muted"> · {text}</span>}</span>
         </li>
       ))}
@@ -62,7 +62,7 @@ export function GoogleSignInButton({ label, large, busy: busyProp }: { label: st
   return (
     <Button block className={`btn-google${large ? ' btn-xl' : ''}`} variant="secondary" loading={busy}
       onClick={() => { setClicked(true); startGoogleSignIn(); }}>
-      {busy ? 'Signing you in…' : <><GoogleMark /> {label}</>}
+      {busy ? 'Signing you in…' : <><GoogleMark /><span className="btn-google-label">{label}</span></>}
     </Button>
   );
 }
@@ -164,7 +164,7 @@ export function SignIn() {
   return (
     <div className="signin">
       <Link to="/" className="brand brand-centered" aria-label="Back to start">
-        <span className="brand-mark" aria-hidden>🎁</span>
+        <span className="brand-mark" aria-hidden><Emoji e="🎁" /></span>
         <span className="brand-name">{config.appName}</span>
       </Link>
       <div className="card card-tag signin-card">

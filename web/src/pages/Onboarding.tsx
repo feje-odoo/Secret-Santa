@@ -7,7 +7,7 @@ import { config } from '../config';
 import { CountrySelect, canonicalCountry } from '../countries';
 import { tidyCountry } from '../format';
 import { Link, navigate } from '../router';
-import { Button, Field, useToast } from '../ui';
+import { Button, Field, useToast, Emoji } from '../ui';
 import { SUGGESTED_NAME_KEY } from './SignIn';
 
 export { AVATARS } from '../avatars';
@@ -73,7 +73,7 @@ export function Onboarding() {
 
   return (
     <div className="narrow onboarding">
-      <p className="eyebrow">Welcome{config.orgName ? `, ${config.orgPeople}` : ''} 👋</p>
+      <p className="eyebrow">Welcome{config.orgName ? `, ${config.orgPeople}` : ''} <Emoji e="👋" /></p>
       <h1 className="display-sm">Set up your profile</h1>
       <p className="lede">Takes ten seconds. This is how colleagues will see you in Secret Santa.</p>
       <form className="card form-stack" onSubmit={submit}>

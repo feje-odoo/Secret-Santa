@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { GroupDetail } from '../api';
 import { linkSite } from '../links';
-import { Avatar, Button, PersonAvatar, errorText, useToast } from '../ui';
+import { Avatar, Button, PersonAvatar, errorText, useToast, Emoji } from '../ui';
 import type { Run } from './Group';
 
 const first = (name: string) => name.split(' ')[0];
@@ -17,7 +17,7 @@ export function WishLinks({ links }: { links?: string[] }) {
           {links.map((l) => (
             <li key={l}>
               <a href={l} target="_blank" rel="noopener noreferrer nofollow" title={l}>
-                🔗 {linkSite(l)} <span className="sr-only">(opens in a new tab)</span>
+                <Emoji e="🔗" /> {linkSite(l)} <span className="sr-only">(opens in a new tab)</span>
               </a>
             </li>
           ))}
@@ -32,7 +32,7 @@ export function ThanksReceived({ text, name }: { text?: string | null; name: str
   if (!text) return null;
   return (
     <div className="thanks-note" role="note">
-      <p className="eyebrow">💌 A thank-you from {first(name)}</p>
+      <p className="eyebrow"><Emoji e="💌" /> A thank-you from {first(name)}</p>
       <p className="thanks-text">{text}</p>
     </div>
   );
@@ -116,7 +116,7 @@ export function GiftFeed({ d }: { d: GroupDetail }) {
                 <strong>{f.receiver}</strong>
                 {f.giver ? null : <span className="muted"> got their gift</span>}
               </span>
-              <span className="feed-gift">{f.note ? <>🎁 {f.note}</> : <span className="muted">🎁 A surprise</span>}</span>
+              <span className="feed-gift">{f.note ? <><Emoji e="🎁" /> {f.note}</> : <span className="muted"><Emoji e="🎁" /> A surprise</span>}</span>
             </span>
           </li>
         ))}
@@ -154,7 +154,7 @@ export function GuessCard({ d, run }: { d: GroupDetail; run: Run }) {
 
   return (
     <section className="card guess-card">
-      <h2>🕵️ Guess your Secret Santa</h2>
+      <h2><Emoji e="🕵️" className="emo-lead" /> Guess your Secret Santa</h2>
       <p className="muted">
         Who do you think is gifting you? Nobody sees your guess.
         {unwrapFirst ? ' Guess before you unwrap your match: after that you’ll see everyone’s pairings.' : ' Find out if you were right at the big reveal.'}
@@ -188,11 +188,11 @@ export function GuessResults({ d }: { d: GroupDetail }) {
   const mine = guess?.guessed_id ? d.members.find((m) => m.id === guess.guessed_id) : undefined;
   return (
     <section className="card guess-results">
-      <h2>🕵️ Guess your Santa: results</h2>
+      <h2><Emoji e="🕵️" className="emo-lead" /> Guess your Santa: results</h2>
       {guess?.guessed_id ? (
         <p className={`guess-verdict ${guess.correct ? 'right' : 'wrong'}`}>
           {guess.correct
-            ? <>You guessed <strong>{mine?.display_name ?? 'right'}</strong>, and you were spot on! 🎯</>
+            ? <>You guessed <strong>{mine?.display_name ?? 'right'}</strong>, and you were spot on! <Emoji e="🎯" /></>
             : <>You guessed <strong>{mine?.display_name ?? 'someone else'}</strong>. Not this time! Check the list to see who it was.</>}
         </p>
       ) : null}
@@ -201,7 +201,7 @@ export function GuessResults({ d }: { d: GroupDetail }) {
       </p>
       {all.sherlocks?.length ? (
         <p className="sherlocks">
-          <span aria-hidden>🔍</span> Super sleuths: {all.sherlocks.join(', ')}
+          <span aria-hidden><Emoji e="🔍" /></span> Super sleuths: {all.sherlocks.join(', ')}
         </p>
       ) : null}
     </section>
@@ -243,7 +243,7 @@ export function WishesCard({ d, run }: { d: GroupDetail; run: Run }) {
 
   return (
     <section className="card wishes-card">
-      <h2>💝 Who would you love as your Santa?</h2>
+      <h2><Emoji e="💝" className="emo-lead" /> Who would you love as your Santa?</h2>
       <p className="muted">
         Pick up to {w.max} {w.max === 1 ? 'person' : 'people'}. The draw gives them a slightly better chance of being
         your Santa, but it stays random and nothing is promised. <strong>Nobody sees your picks</strong>, not even the organiser.
@@ -280,7 +280,7 @@ export function MessagesCard({ d }: { d: GroupDetail }) {
   const base = `#/g/${d.group.id}/chat`;
   return (
     <section className="card messages-card">
-      <h2>💬 Messages</h2>
+      <h2><Emoji e="💬" className="emo-lead" /> Messages</h2>
       <p className="muted small">
         {c.open
           ? 'Ask a question or drop a hint. Your Santa’s name stays hidden, and the person you gift never learns it’s you.'
@@ -296,7 +296,7 @@ export function MessagesCard({ d }: { d: GroupDetail }) {
         ) : null}
         {hasSanta ? (
           <a className="message-link" href={`${base}/santa`}>
-            <span className="santa-mask" aria-hidden>🎅</span>
+            <span className="santa-mask" aria-hidden><Emoji e="🎅" /></span>
             <span><strong>Message my Secret Santa</strong><span className="muted small">Their name stays a secret</span></span>
             {c.unread.santa ? <span className="unread-dot" aria-label={`${c.unread.santa} unread`}>{c.unread.santa}</span> : null}
           </a>

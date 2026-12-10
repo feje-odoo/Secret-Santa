@@ -7,7 +7,7 @@ import { CardSkeleton } from '../components/Skeleton';
 import { config } from '../config';
 import { tidyCountry, todayIso } from '../format';
 import { Link, navigate } from '../router';
-import { Button, Field, LoadError, Notice, PageHeader, errorText, useLoad, useToast } from '../ui';
+import { Button, Field, LoadError, Notice, PageHeader, errorText, useLoad, useToast, Emoji } from '../ui';
 
 const EMOJIS = ['🎁', '🎄', '⛄', '🦌', '🌟', '🍪', '🧦', '🔔', '🍷', '☕', '🎅', '❄️'];
 const CURRENCIES = ['GBP', 'EUR', 'USD', 'CAD', 'AUD', 'INR', 'SGD', 'CHF', 'SEK', 'PLN'];
@@ -104,17 +104,20 @@ export function GroupForm({ groupId }: { groupId?: string }) {
     <div className="narrow">
       <PageHeader eyebrow={editing ? 'Edit group' : 'New group'} title={editing ? form.name || 'Edit group' : 'Start a Secret Santa'} />
       <form className="card form-stack" onSubmit={submit} noValidate>
-        <div className="form-row form-row-emoji">
-          <fieldset className="field emoji-field">
-            <legend>Icon</legend>
-            <select aria-label="Group icon" value={form.emoji} onChange={(e) => set('emoji', e.target.value)} className="emoji-select">
-              {EMOJIS.map((x) => <option key={x} value={x}>{x}</option>)}
-            </select>
-          </fieldset>
-          <Field id="g-name" label="Group name">
-            <input id="g-name" value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={80} placeholder="e.g. Sales Team Elves" autoFocus={!editing} />
-          </Field>
-        </div>
+        <Field id="g-name" label="Group name">
+          <input id="g-name" value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={80} placeholder="e.g. Sales Team Elves" autoFocus={!editing} />
+        </Field>
+        <fieldset className="field emoji-field">
+          <legend>Icon</legend>
+          <div className="emoji-grid" role="radiogroup" aria-label="Group icon">
+            {EMOJIS.map((x) => (
+              <button key={x} type="button" role="radio" aria-checked={form.emoji === x}
+                className={`emoji-choice${form.emoji === x ? ' selected' : ''}`} onClick={() => set('emoji', x)}>
+                <Emoji e={x} label={x} />
+              </button>
+            ))}
+          </div>
+        </fieldset>
 
         <Field id="g-date" label="Exchange date" hint="The day you’ll swap gifts.">
           <input id="g-date" type="date" min={todayIso()} value={form.exchange_date} onChange={(e) => set('exchange_date', e.target.value)} />
@@ -155,7 +158,7 @@ export function GroupForm({ groupId }: { groupId?: string }) {
           </label>
           <label className="check">
             <input type="radio" name="visibility" checked={form.private} onChange={() => setVisibility('private')} />
-            <span><strong>🔒 Private.</strong> Hidden from the Company page. Only people you send the invite link to can join.</span>
+            <span><strong><Emoji e="🔒" /> Private.</strong> Hidden from the Company page. Only people you send the invite link to can join.</span>
           </label>
           <p className="field-hint">Your invite link works whichever you pick.</p>
         </fieldset>

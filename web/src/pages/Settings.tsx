@@ -6,7 +6,7 @@ import { safariStayHint } from '../device';
 import { DeleteMyData } from '../components/DeleteMyData';
 import { ListSkeleton } from '../components/Skeleton';
 import { navigate } from '../router';
-import { Button, LoadError, Notice, PageHeader, errorText, useLoad, useToast } from '../ui';
+import { Button, LoadError, Notice, PageHeader, errorText, useLoad, useToast, Emoji } from '../ui';
 
 export function Settings() {
   const me = useMe();
@@ -84,7 +84,7 @@ export function Settings() {
         <ul className="devices">
           {devices.data?.map((d) => (
             <li key={d.id}>
-              <span className="device-icon" aria-hidden>{/iPhone|Android/.test(d.device_label) ? '📱' : /iPad/.test(d.device_label) ? '📲' : '💻'}</span>
+              <span className="device-icon" aria-hidden><Emoji e={/iPhone|Android/.test(d.device_label) ? '📱' : /iPad/.test(d.device_label) ? '📲' : '💻'} /></span>
               <span className="device-body">
                 <strong>{d.device_label}</strong>
                 {d.is_current ? <span className="pill pill-open">This device</span> : null}

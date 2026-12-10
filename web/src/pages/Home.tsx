@@ -5,7 +5,7 @@ import { GroupsSkeleton } from '../components/Skeleton';
 import { pages, warmGroups, warmOnHover } from '../loaders';
 import { countdown, formatDate } from '../format';
 import { Link } from '../router';
-import { Empty, LoadError, StatusPill, useLoad } from '../ui';
+import { Empty, LoadError, StatusPill, useLoad, Emoji } from '../ui';
 
 export function Home() {
   const me = useMe();
@@ -22,7 +22,7 @@ export function Home() {
     <div className="page">
       <header className="home-header">
         <div>
-          <p className="eyebrow">Hi {firstName} {me.avatar_emoji ?? '👋'}</p>
+          <p className="eyebrow">Hi {firstName} <Emoji e={me.avatar_emoji ?? '👋'} /></p>
           <h1 className="display-sm">My groups</h1>
         </div>
         <Link to="/groups/new" className="btn btn-primary">+ Start a group</Link>
@@ -35,7 +35,7 @@ export function Home() {
         <>
           {me.has_wishlist === false && data.groups.some((g) => g.status === 'open' || g.status === 'drawn') ? (
             <Link to="/profile" className="nudge-card">
-              <span className="nudge-icon" aria-hidden>📝</span>
+              <span className="nudge-icon" aria-hidden><Emoji e="📝" /></span>
               <span>
                 <strong>Add your wishlist</strong>
                 <span className="muted"> so your Secret Santa knows what you’d love (and what to avoid).</span>
@@ -78,16 +78,16 @@ function GroupTag({ g, i }: { g: GroupSummary; i: number }) {
     <li className="gift-tag" style={{ animationDelay: `${i * 60}ms` }}>
       <a href={`#/g/${g.id}`} className="gift-tag-link" {...warmOnHover(g.id)}>
         <span className="tag-hole" aria-hidden />
-        <span className="gift-tag-emoji" aria-hidden>{g.emoji}</span>
+        <span className="gift-tag-emoji" aria-hidden><Emoji e={g.emoji} /></span>
         <span className="gift-tag-body">
           <span className="gift-tag-name">{g.name}</span>
           <span className="gift-tag-meta">
             <StatusPill status={g.status} needsRedraw={g.needs_redraw} exchangeDate={g.exchange_date} />
             <span>{g.members} {g.members === 1 ? 'person' : 'people'}</span>
             {g.role === 'organiser' ? <span>Organiser</span> : null}
-            {g.country ? <span>📍 {g.country}</span> : null}
-            {g.private ? <span>🔒 Private</span> : null}
-            {g.unread_messages ? <span className="unread-pill">💬 {g.unread_messages} new</span> : null}
+            {g.country ? <span><Emoji e="📍" /> {g.country}</span> : null}
+            {g.private ? <span><Emoji e="🔒" /> Private</span> : null}
+            {g.unread_messages ? <span className="unread-pill"><Emoji e="💬" /> {g.unread_messages} new</span> : null}
           </span>
           <span className="gift-tag-date">
             Exchange {formatDate(g.exchange_date)} · {countdown(g.exchange_date)}

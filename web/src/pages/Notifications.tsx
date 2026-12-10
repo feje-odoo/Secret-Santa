@@ -4,7 +4,7 @@ import { useAuth } from '../auth';
 import { ListSkeleton } from '../components/Skeleton';
 import { pages, warmOnHover } from '../loaders';
 import { relativeTime } from '../format';
-import { Empty, LoadError, PageHeader, useLoad } from '../ui';
+import { Empty, LoadError, PageHeader, useLoad, Emoji, EmojiText } from '../ui';
 
 const ICONS: Record<string, string> = {
   draw_completed: '🎲', group_completed: '🎉', nudge: '⏰', member_joined: '👋',
@@ -39,9 +39,9 @@ export function Notifications() {
           {data.map((n) => (
             <li key={n.id} className={`note${n.read ? '' : ' note-unread'}`}>
               <a href={n.group_id ? `#/g/${n.group_id}` : '#/'} {...(n.group_id ? warmOnHover(n.group_id) : {})}>
-                <span className="note-icon" aria-hidden>{ICONS[n.kind] ?? '🎁'}</span>
+                <span className="note-icon" aria-hidden><Emoji e={ICONS[n.kind] ?? '🎁'} /></span>
                 <span className="note-body">
-                  <span>{n.body}</span>
+                  <span><EmojiText text={n.body} /></span>
                   <time className="muted" dateTime={n.created_at}>{relativeTime(n.created_at)}</time>
                 </span>
                 {n.read ? null : <span className="sr-only">(new)</span>}

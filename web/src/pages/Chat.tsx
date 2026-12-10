@@ -3,7 +3,7 @@ import { rpc, type ChatThread, type ChatWith, type GroupDetail } from '../api';
 import { pageCache } from '../cache';
 import { relativeTime } from '../format';
 import { Link } from '../router';
-import { Button, Dialog, LoadError, Notice, PersonAvatar, errorText, useLoad, useToast } from '../ui';
+import { Button, Dialog, LoadError, Notice, PersonAvatar, errorText, useLoad, useToast, Emoji } from '../ui';
 import { CardSkeleton } from '../components/Skeleton';
 
 /** How often to look for new messages while the conversation is open. */
@@ -93,7 +93,7 @@ export function ChatPage({ groupId, with: w }: { groupId: string; with: ChatWith
         <Link to={`/g/${groupId}`}>{t ? `${t.group.emoji} ${t.group.name}` : 'Back to the group'}</Link>
       </p>
       <header className="chat-head">
-        {toSanta && !t?.other ? <span className="santa-mask lg" aria-hidden>🎅</span> : t?.other ? <PersonAvatar p={t.other} size="lg" /> : null}
+        {toSanta && !t?.other ? <span className="santa-mask lg" aria-hidden><Emoji e="🎅" /></span> : t?.other ? <PersonAvatar p={t.other} size="lg" /> : null}
         <div>
           <h1>{title}</h1>
           <p className="muted">

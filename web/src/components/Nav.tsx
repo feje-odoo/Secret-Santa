@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth, useMe } from '../auth';
 import { config } from '../config';
 import { Link, navigate, usePath } from '../router';
-import { PersonAvatar } from '../ui';
+import { Emoji, PersonAvatar } from '../ui';
+import { HelpLink, ThemeToggle } from './ThemeToggle';
 
 export function Nav() {
   const me = useMe();
@@ -33,7 +34,7 @@ export function Nav() {
         : path.startsWith(to);
     return (
       <Link to={to} className={`tab${active ? ' tab-active' : ''}`} aria-current={active ? 'page' : undefined}>
-        <span className="tab-icon" aria-hidden>{icon}</span>
+        <span className="tab-icon" aria-hidden><Emoji e={icon} /></span>
         <span className="tab-label">{label}</span>
         {extra}
       </Link>
@@ -45,7 +46,7 @@ export function Nav() {
     <>
       <header className="topbar">
         <Link to="/" className="brand" aria-label={`${config.appName} home`}>
-          <span className="brand-mark" aria-hidden>🎁</span>
+          <span className="brand-mark" aria-hidden><Emoji e="🎁" /></span>
           <span className="brand-name">{config.appName}</span>
         </Link>
         <nav className="tabs" aria-label="Main">
@@ -53,6 +54,10 @@ export function Nav() {
           {tab('/groups', 'My groups', '🎄')}
           {tab('/notifications', 'Updates', '🔔', unread > 0 ? <span className="badge" aria-label={`${unread} unread`}>{unread}</span> : null)}
         </nav>
+        <div className="topbar-tools">
+          <ThemeToggle />
+          <HelpLink />
+        </div>
         <div className="menu" ref={menuRef}>
           <button className="menu-button" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
             <PersonAvatar p={me} size="sm" />

@@ -1,7 +1,7 @@
 // Pick a character, a background and a sticker, with a live preview.
 import { useState } from 'react';
 import { AVATAR_BACKGROUNDS, AVATAR_GROUPS, AVATAR_STICKERS, surpriseAvatar } from '../avatars';
-import { Avatar } from '../ui';
+import { Avatar, Emoji } from '../ui';
 
 export type AvatarChoice = { emoji: string | null; bg: string | null; sticker: string | null };
 
@@ -18,7 +18,7 @@ export function AvatarPicker({ name, value, onChange }: { name: string; value: A
           setTab(Math.max(0, AVATAR_GROUPS.findIndex((g) => g.emojis.includes(s.emoji))));
           onChange(s);
         }}>
-          🎲 Surprise me
+          <Emoji e="🎲" /> Surprise me
         </button>
       </div>
 
@@ -38,7 +38,7 @@ export function AvatarPicker({ name, value, onChange }: { name: string; value: A
             {AVATAR_GROUPS[tab].emojis.map((a) => (
               <button key={a} type="button" className={`emoji-choice${value.emoji === a ? ' selected' : ''}`}
                 onClick={() => set({ emoji: a })} aria-pressed={value.emoji === a}>
-                {a}
+                <Emoji e={a} label={a} />
               </button>
             ))}
           </div>
@@ -66,7 +66,7 @@ export function AvatarPicker({ name, value, onChange }: { name: string; value: A
             {AVATAR_STICKERS.map((st) => (
               <button key={st} type="button" className={`emoji-choice${value.sticker === st ? ' selected' : ''}`}
                 onClick={() => set({ sticker: st })} aria-pressed={value.sticker === st}>
-                {st}
+                <Emoji e={st} label={st} />
               </button>
             ))}
           </div>

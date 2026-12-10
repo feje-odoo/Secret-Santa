@@ -12,7 +12,7 @@ import { pages, warmGroups, warmOnHover } from '../loaders';
 import { config } from '../config';
 import { budget, countdown, formatDate } from '../format';
 import { Link, navigate } from '../router';
-import { Button, Empty, LoadError, StatusPill, errorText, useLoad, useToast } from '../ui';
+import { Button, Empty, LoadError, StatusPill, errorText, useLoad, useToast, Emoji, EmojiText } from '../ui';
 
 type Stage = 'active' | 'joinable' | 'completed' | 'all';
 const STAGES: [Stage, string][] = [['active', 'Active'], ['joinable', 'Open to join'], ['completed', 'Finished'], ['all', 'All']];
@@ -32,6 +32,8 @@ export function DashboardPage() {
   const [country, setCountry] = useState('all');
   const [dept, setDept] = useState('all');
   const [stage, setStage] = useState<Stage>('active');
+  // Stats start folded away, so the groups come first; remembered per device.
+  const [statsOpen, setStatsOpen] = useState(() => { try { return localStorage.getItem('ss.statsOpen') === '1'; } catch { return false; } });
 
   const departments = useMemo(
     () => [...new Set((data?.groups ?? []).map((g) => g.department).filter(Boolean) as string[])].sort(),
@@ -70,7 +72,7 @@ export function DashboardPage() {
   return (
     <div className="page company">
       <header className="company-head">
-        <p className="eyebrow">Hi {first} {me.avatar_emoji ?? '👋'}</p>
+        <p className="eyebrow">Hi {first} <Emoji e={me.avatar_emoji ?? '👋'} /></p>
         <h1 className="display-sm">Secret Santa{config.orgName ? ` at ${config.orgName}` : ''}</h1>
         <p className="lede">
           {h.active_groups > 0
@@ -81,21 +83,21 @@ export function DashboardPage() {
 
       {!me.country ? (
         <div className="profile-nudge" role="note">
-          <span aria-hidden>📍</span>
+          <span aria-hidden><Emoji e="📍" /></span>
           <span><strong>Add your country</strong> so colleagues can find groups near them, and you can find theirs.</span>
           <Link to="/profile" className="btn btn-secondary btn-small">Add country</Link>
         </div>
       ) : null}
       {me.has_wishlist === false && activeMine > 0 ? (
         <div className="profile-nudge" role="note">
-          <span aria-hidden>📝</span>
+          <span aria-hidden><Emoji e="📝" /></span>
           <span><strong>Your wishlist is empty.</strong> You’re in {activeMine} {activeMine === 1 ? 'group' : 'groups'}: give your Secret Santa a few ideas.</span>
-          <Link to="/profile" className="btn btn-gold btn-small">Write my wishlist</Link>
+          <Link to="/profile" className="btn btn-secondary btn-small">Write my wishlist</Link>
         </div>
       ) : null}
 
       <section className="start-banner" aria-labelledby="start-title">
-        <span className="start-banner-art" aria-hidden>🎄</span>
+        <span className="start-banner-art" aria-hidden><Emoji e="🎄" /></span>
         <div className="start-banner-text">
           <h2 id="start-title">Start your own group</h2>
           <p>Name it, set a budget, share one link with your team. Takes a minute.</p>
@@ -106,12 +108,62 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <dl className="stat-strip" aria-label="This season so far">
-        <div><dt>Active groups</dt><dd>{h.active_groups.toLocaleString()}</dd></div>
-        <div><dt>People playing</dt><dd>{h.participants.toLocaleString()}</dd></div>
-        <div><dt>{h.countries === 1 ? 'Country' : 'Countries'}</dt><dd>{h.countries.toLocaleString()}</dd></div>
-        <div><dt>Gifts given</dt><dd>{h.gifts_given.toLocaleString()}</dd></div>
-      </dl>
+      <details className="fold stats-fold" open={statsOpen}
+        onToggle={(e) => { const open = e.currentTarget.open; setStatsOpen(open); try { localStorage.setItem('ss.statsOpen', open ? '1' : ''); } catch { /* private mode */ } }}>
+        <summary>
+          <span className="fold-icon" aria-hidden><Emoji e="📊" /></span>
+          <span className="fold-title">
+            <strong>Company stats</strong>
+            <span className="fold-teaser">
+              {h.participants.toLocaleString()} {h.participants === 1 ? 'person' : 'people'} playing · {h.countries.toLocaleString()} {h.countries === 1 ? 'country' : 'countries'} · {h.gifts_given.toLocaleString()} {h.gifts_given === 1 ? 'gift' : 'gifts'} given
+            </span>
+          </span>
+        </summary>
+        <div className="fold-body">
+          <dl className="stat-strip" aria-label="This season so far">
+            <div><dt>Active groups</dt><dd>{h.active_groups.toLocaleString()}</dd></div>
+            <div><dt>People playing</dt><dd>{h.participants.toLocaleString()}</dd></div>
+            <div><dt>{h.countries === 1 ? 'Country' : 'Countries'}</dt><dd>{h.countries.toLocaleString()}</dd></div>
+            <div><dt>Gifts given</dt><dd>{h.gifts_given.toLocaleString()}</dd></div>
+          </dl>
+          <div className="dash-bottom">
+            {countries.length ? (
+              <section className="card">
+                <h2>Playing around the world</h2>
+                <p className="muted small">People in groups, by each group’s country.</p>
+                <BarList label="People taking part by country" rows={countries.map((c) => ({
+                  name: c.country, value: c.participants,
+                  tip: `${c.country}: ${c.participants} ${c.participants === 1 ? 'person' : 'people'} in ${c.groups} ${c.groups === 1 ? 'group' : 'groups'}`,
+                }))} />
+              </section>
+            ) : null}
+            {data.departments.length ? (
+              <section className="card">
+                <h2>Taking part, by team</h2>
+                <p className="muted small">People in at least one group, out of everyone signed up from that team.</p>
+                <MeterList
+                  label="Participation by team"
+                  rows={data.departments.map((d) => ({
+                    name: d.department, value: d.participants, max: d.people,
+                    figure: `${Math.round((d.participants / Math.max(1, d.people)) * 100)}%`,
+                    tip: `${d.department}: ${d.participants} of ${d.people} taking part`,
+                  }))}
+                />
+              </section>
+            ) : null}
+            <section className="card">
+              <h2>Fastest to finish <Emoji e="🏁" /></h2>
+              {data.fastest.length ? (
+                <ol className="podium">
+                  {data.fastest.map((f, i) => (
+                    <li key={i}><span className="podium-rank"><Emoji e={['🥇', '🥈', '🥉'][i]} /></span><span><Emoji e={f.emoji} /> {f.name}</span><span className="muted">{f.days} days</span></li>
+                  ))}
+                </ol>
+              ) : <p className="muted">No group has finished yet. Who’ll be first?</p>}
+            </section>
+          </div>
+        </div>
+      </details>
 
       <section aria-labelledby="groups-title" className="company-groups">
         <div className="section-head">
@@ -134,7 +186,7 @@ export function DashboardPage() {
         </div>
         {countries.length > 1 ? (
           <div className="chips" role="group" aria-label="Filter by country">
-            <button className="chip" aria-pressed={country === 'all'} onClick={() => setCountry('all')}>🌍 All countries</button>
+            <button className="chip" aria-pressed={country === 'all'} onClick={() => setCountry('all')}><Emoji e="🌍" /> All countries</button>
             {countries.map((c) => {
               const key = c.country.toLowerCase();
               return (
@@ -161,42 +213,6 @@ export function DashboardPage() {
         )}
       </section>
 
-      <div className="dash-bottom">
-        {countries.length ? (
-          <section className="card">
-            <h2>Playing around the world</h2>
-            <p className="muted small">People in groups, by each group’s country.</p>
-            <BarList label="People taking part by country" rows={countries.map((c) => ({
-              name: c.country, value: c.participants,
-              tip: `${c.country}: ${c.participants} ${c.participants === 1 ? 'person' : 'people'} in ${c.groups} ${c.groups === 1 ? 'group' : 'groups'}`,
-            }))} />
-          </section>
-        ) : null}
-        {data.departments.length ? (
-          <section className="card">
-            <h2>Taking part, by team</h2>
-            <p className="muted small">People in at least one group, out of everyone signed up from that team.</p>
-            <MeterList
-              label="Participation by team"
-              rows={data.departments.map((d) => ({
-                name: d.department, value: d.participants, max: d.people,
-                figure: `${Math.round((d.participants / Math.max(1, d.people)) * 100)}%`,
-                tip: `${d.department}: ${d.participants} of ${d.people} taking part`,
-              }))}
-            />
-          </section>
-        ) : null}
-        <section className="card">
-          <h2>Fastest to finish 🏁</h2>
-          {data.fastest.length ? (
-            <ol className="podium">
-              {data.fastest.map((f, i) => (
-                <li key={i}><span className="podium-rank">{['🥇', '🥈', '🥉'][i]}</span><span>{f.emoji} {f.name}</span><span className="muted">{f.days} days</span></li>
-              ))}
-            </ol>
-          ) : <p className="muted">No group has finished yet. Who’ll be first?</p>}
-        </section>
-      </div>
     </div>
   );
 }
@@ -206,12 +222,12 @@ function GroupCard({ g, onChange }: { g: DashboardGroup; onChange: (patch: Parti
   return (
     <li className={`gcard${g.is_member ? ' gcard-mine' : ''}`}>
       <div className="gcard-top">
-        <span className="gcard-emoji" aria-hidden>{g.emoji}</span>
+        <span className="gcard-emoji" aria-hidden><Emoji e={g.emoji} /></span>
         <div className="gcard-title">
           <h3>{g.is_member ? <Link to={`/g/${g.id}`}>{g.name}</Link> : g.name}</h3>
-          {sub ? <p className="gcard-sub">{sub}</p> : null}
+          {sub ? <p className="gcard-sub"><EmojiText text={sub} /></p> : null}
         </div>
-        {g.is_member ? <span className="pill pill-ghost">{g.private ? '🔒 Private · You’re in' : 'You’re in'}</span> : null}
+        {g.is_member ? <span className="pill pill-ghost">{g.private ? <><Emoji e="🔒" /> Private · You’re in</> : 'You’re in'}</span> : null}
       </div>
       {g.description ? <p className="gcard-desc">{g.description}</p> : null}
       <dl className="gcard-facts">
@@ -238,7 +254,7 @@ function GroupProgress({ g }: { g: DashboardGroup }) {
     return (
       <div className="gcard-progress">
         <StatusPill status="completed" />
-        <span className="small muted">{g.received} of {g.participants} gifts received 🎉</span>
+        <span className="small muted">{g.received} of {g.participants} gifts received <Emoji e="🎉" /></span>
       </div>
     );
   }
@@ -296,7 +312,7 @@ function CardAction({ g, onChange }: { g: DashboardGroup; onChange: (patch: Part
   if (g.my_request === 'pending') {
     return (
       <div className="gcard-action">
-        <span className="request-sent">⏳ Request sent to the organiser</span>
+        <span className="request-sent"><Emoji e="⏳" /> Request sent to the organiser</span>
         <button className="link small" onClick={cancel} disabled={busy}>Cancel request</button>
       </div>
     );
