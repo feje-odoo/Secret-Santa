@@ -11,10 +11,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>Secret Santa</title>
-    <script>
-      /* Apply the chosen theme before anything is drawn, so there is no flash. */
-      try { var t = localStorage.getItem('ss.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
-    </script>
+    <script src="./theme-init.js"></script>
     <style>
       /* Shown until the app has loaded, then replaced. */
       .boot { min-height: 100vh; display: grid; place-items: center; background: #f4ede1; font: 600 15px system-ui, sans-serif; color: #4f5c55; }
