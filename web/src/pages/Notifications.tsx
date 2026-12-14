@@ -9,7 +9,7 @@ import { Empty, LoadError, PageHeader, useLoad, Emoji, EmojiText } from '../ui';
 const ICONS: Record<string, string> = {
   draw_completed: '🎲', group_completed: '🎉', nudge: '⏰', member_joined: '👋',
   redraw_needed: '🔁', group_cancelled: '🚫', join_requested: '🙋', join_approved: '✅',
-  join_declined: '✉️', join_closed: '🔒', draw_failed: '⚠️', group_deleted: '🗑️', removed_from_group: '👋',
+  join_declined: '✉️', group_updated: '📅', join_closed: '🔒', draw_failed: '⚠️', group_deleted: '🗑️', removed_from_group: '👋',
 };
 
 export function Notifications() {

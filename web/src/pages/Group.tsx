@@ -784,7 +784,7 @@ function OrganiserCard({ d, run }: { d: GroupDetail; run: Run }) {
       {taking ? (
         <>
           <div className="org-links">
-            {g.status === 'open' ? <Link to={`/g/${g.id}/edit`}>Edit details</Link> : null}
+            <Link to={`/g/${g.id}/edit`}>Edit details</Link>
             <button className="link" disabled={busy === 'link'} onClick={() => act('link', 'group_set_invite_link', { p_enabled: true, p_regenerate: true }, () => 'New invite link created. The old one no longer works.')}>New invite link</button>
             {g.invite_token ? (
               <button className="link" disabled={busy === 'link'} onClick={() => act('link', 'group_set_invite_link', { p_enabled: false, p_regenerate: false }, () => 'Invite link turned off', (x) => ({ ...x, group: { ...x.group, invite_token: null } }))}>Turn off link</button>
@@ -799,6 +799,12 @@ function OrganiserCard({ d, run }: { d: GroupDetail; run: Run }) {
             <p className="fine">Email invites: {d.organiser.invites_accepted} accepted · {d.organiser.invites_pending} pending</p>
           ) : null}
         </>
+      ) : null}
+
+      {g.status === 'drawn' && !g.needs_redraw ? (
+        <div className="org-links">
+          <Link to={`/g/${g.id}/edit`}>Edit details</Link>
+        </div>
       ) : null}
 
       {g.status === 'drawn' && !g.needs_redraw ? (

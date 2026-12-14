@@ -250,6 +250,19 @@ try {
   if (seeLink !== 1) throw new Error(`shopping link seen by ${seeLink} people`);
   step('shopping link shown to the Santa only');
 
+  // After the draw the organiser can still change the budget; members hear about it.
+  await olive.page.getByRole('link', { name: 'Edit details' }).click();
+  await olive.page.getByText(/names have been drawn, so who can join/i).waitFor();
+  if (await olive.page.getByText('Who can see and join this group?').count()) throw new Error('visibility editable after the draw');
+  await olive.page.getByLabel('Budget up to').fill('30');
+  await shot(olive.page, '09b-edit-after-draw');
+  await olive.page.getByRole('button', { name: 'Save changes' }).click();
+  await olive.page.getByRole('heading', { name: /group progress/i }).waitFor();
+  await members[0].page.goto(`${APP}#/notifications`);
+  await members[0].page.getByText(/changed: the budget is now 10–30/i).waitFor();
+  await members[0].page.goBack();
+  step('details edited after the draw, members told');
+
   // Priya gets her gift first, says what it was and thanks her Santa.
   const priyaP = members[1];
   await priyaP.page.getByRole('button', { name: /i received my gift/i }).click();

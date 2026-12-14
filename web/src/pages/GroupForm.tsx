@@ -30,11 +30,13 @@ const blank = (country: string): Form => ({
 
 export function GroupForm({ groupId }: { groupId?: string }) {
   const editing = Boolean(groupId);
+  // After the draw only the details can change; who can join and the secret are fixed.
   const toast = useToast();
   const me = useMe();
   const existing = useLoad(async () => (groupId ? rpc<GroupDetail>('group_get', { p_group: groupId }) : null), [groupId], groupId ? `group:${groupId}` : undefined);
   const [form, setForm] = useState<Form>(() => blank(canonicalCountry(me.country)));
   const [more, setMore] = useState(false);
+  const drawn = editing && existing.data?.group.status === 'drawn';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,7 +67,10 @@ export function GroupForm({ groupId }: { groupId?: string }) {
     if (!form.name.trim()) return setError('Give your group a name.');
     if (!form.exchange_date) return setError('Pick the day you’ll swap gifts.');
     const { organiser_participating, ...rest } = form;
-    const data = { ...rest, country: tidyCountry(rest.country) };
+    const data: Record<string, unknown> = { ...rest, country: tidyCountry(rest.country) };
+    if (drawn) {
+      for (const k of ['private', 'open_to_all', 'reveal_mode', 'draw_date', 'signup_deadline', 'max_participants']) delete data[k];
+    }
     setBusy(true);
     pageCache.drop('groups_mine');
     pageCache.drop('dashboard');
@@ -91,10 +96,10 @@ export function GroupForm({ groupId }: { groupId?: string }) {
 
   if (editing && existing.loading && !existing.data) return <div className="narrow"><CardSkeleton lines={8} /></div>;
   if (editing && existing.error) return <div className="narrow"><LoadError error={existing.error} retry={existing.reload} /></div>;
-  if (editing && existing.data && existing.data.group.status !== 'open') {
+  if (editing && existing.data && existing.data.group.status !== 'open' && existing.data.group.status !== 'drawn') {
     return (
       <div className="narrow">
-        <Notice kind="info">The draw has happened, so this group’s details are locked.</Notice>
+        <Notice kind="info">This group has {existing.data.group.status === 'completed' ? 'finished' : 'been cancelled'}, so its details can no longer change.</Notice>
         <Link to={`/g/${groupId}`}>Back to the group</Link>
       </div>
     );
@@ -104,6 +109,12 @@ export function GroupForm({ groupId }: { groupId?: string }) {
     <div className="narrow">
       <PageHeader eyebrow={editing ? 'Edit group' : 'New group'} title={editing ? form.name || 'Edit group' : 'Start a Secret Santa'} />
       <form className="card form-stack" onSubmit={submit} noValidate>
+        {drawn ? (
+          <Notice kind="info">
+            Names have been drawn, so who can join and when matches are revealed stay as they are. Everyone else gets an update if you
+            change the exchange date or the budget.
+          </Notice>
+        ) : null}
         <Field id="g-name" label="Group name">
           <input id="g-name" value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={80} placeholder="e.g. Sales Team Elves" autoFocus={!editing} />
         </Field>
@@ -146,6 +157,7 @@ export function GroupForm({ groupId }: { groupId?: string }) {
           </Field>
         </div>
 
+        {drawn ? null : <>
         <fieldset className="field choice">
           <legend>Who can see and join this group?</legend>
           <label className="check">
@@ -175,6 +187,7 @@ export function GroupForm({ groupId }: { groupId?: string }) {
           </label>
           <p className="field-hint">You can change this until the draw. After that it’s fixed, so nobody gets a surprise.</p>
         </fieldset>
+        </>}
 
         {!editing ? (
           <label className="check">
@@ -183,10 +196,16 @@ export function GroupForm({ groupId }: { groupId?: string }) {
           </label>
         ) : null}
 
+        {drawn ? (
+          <Field id="g-desc" label="Description">
+            <textarea id="g-desc" rows={3} value={form.description} onChange={(e) => set('description', e.target.value)} maxLength={500} placeholder="Theme, where you'll meet, any house rules…" />
+          </Field>
+        ) : (
         <button type="button" className="link disclosure" aria-expanded={more} onClick={() => setMore((m) => !m)}>
           {more ? '− Fewer options' : '+ More options (description, draw date, deadline, size)'}
         </button>
-        {more ? (
+        )}
+        {more && !drawn ? (
           <div className="form-stack">
             <Field id="g-desc" label="Description">
               <textarea id="g-desc" rows={3} value={form.description} onChange={(e) => set('description', e.target.value)} maxLength={500} placeholder="Theme, where you'll meet, any house rules…" />

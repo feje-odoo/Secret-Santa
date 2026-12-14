@@ -54,7 +54,7 @@ export function Help() {
           </li>
           <li>You can switch a group between public and private any time before the draw with <strong>Edit details</strong>.</li>
           <li><strong>When matches are shown</strong>: everyone can see who gifted whom once they’ve unwrapped their own, or only when the exchange closes.</li>
-          <li>You can also set a sign-up deadline, a size limit and a date for the automatic draw. Change details any time before the draw with <strong>Edit details</strong>.</li>
+          <li>You can also set a sign-up deadline, a size limit and a date for the automatic draw. Change details any time before the draw with <strong>Edit details</strong>. After the draw you can still change the name, description, budget and exchange date; everyone gets an update if the date or budget changes. Who can join and when matches are revealed stay fixed.</li>
           <li>You can sit out of the draw and just organise: untick <strong>I’m taking part in the draw</strong> in Organiser tools.</li>
         </ul>
       </Topic>
